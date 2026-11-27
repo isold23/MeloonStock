@@ -1,16 +1,16 @@
+import { buildCorsHeaders } from "../lib/security";
+
 export async function onRequestGet(context: any) {
-  const hasKey = Boolean(context.env?.GEMINI_API_KEY);
+  const { request, env } = context;
+  const hasKey = Boolean(env?.GEMINI_API_KEY);
   return new Response(
     JSON.stringify({
       status: "healthy",
       platform: "cloudflare-pages",
-      hasApiKey: hasKey
+      hasApiKey: hasKey,
     }),
     {
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*"
-      }
+      headers: buildCorsHeaders(request, env),
     }
   );
 }

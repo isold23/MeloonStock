@@ -1,17 +1,31 @@
+import {
+  buildCorsHeaders,
+  formatSafeUpstreamError,
+  handleOptionsRequest,
+  verifyRequestAccess,
+} from "../lib/security";
+
 export async function onRequestPost(context: any) {
   const { request, env } = context;
+  const corsHeaders = buildCorsHeaders(request, env);
 
+  const accessError = verifyRequestAccess(request, env);
+  if (accessError) return accessError;
+
+  let lang = "zh";
   try {
     const body = await request.json().catch(() => ({}));
-    const prompt = body?.prompt;
+    const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
     const depth = body?.depth || "standard";
-    const lang = body?.lang || "zh";
+    lang = body?.lang === "en" ? "en" : "zh";
 
-    if (!prompt) {
-      return new Response(JSON.stringify({ error: "Prompt is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-      });
+    if (!prompt || prompt.length > 6000) {
+      return new Response(
+        JSON.stringify({
+          error: lang === "en" ? "Prompt must be 1–6000 characters." : "分析请求内容不能为空且不得超过 6000 字符。",
+        }),
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     const apiKey = env?.GEMINI_API_KEY || (typeof process !== "undefined" ? process.env?.GEMINI_API_KEY : "");
@@ -23,7 +37,7 @@ export async function onRequestPost(context: any) {
               ? "GEMINI_API_KEY is not configured in Cloudflare Pages Environment variables."
               : "Cloudflare Pages 环境变量中未配置 GEMINI_API_KEY。请在控制台 Settings -> Environment variables 中添加 GEMINI_API_KEY。",
         }),
-        { status: 400, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -47,15 +61,19 @@ export async function onRequestPost(context: any) {
     const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(Boolean);
     let generatedText = "";
     let usedModel = "";
-    let lastError: any = null;
+    let lastStatus: number | undefined;
 
     for (const model of candidateModels) {
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": "aistudio-build" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+              "User-Agent": "aistudio-build",
+            },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               systemInstruction: { parts: [{ text: systemText }] },
@@ -63,7 +81,11 @@ export async function onRequestPost(context: any) {
           }
         );
 
-        if (!res.ok) throw new Error(`Model ${model} returned ${res.status}: ${await res.text()}`);
+        if (!res.ok) {
+          lastStatus = res.status;
+          console.error(`[analyze] Upstream model ${model} failed with status ${res.status}`);
+          continue;
+        }
         const data: any = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (text) {
@@ -72,30 +94,29 @@ export async function onRequestPost(context: any) {
           break;
         }
       } catch (err: any) {
-        lastError = err;
+        console.error(`[analyze] Request error for model ${model}:`, err?.name || "UnknownError");
       }
     }
 
-    if (!generatedText) throw lastError || new Error("Failed to generate content.");
+    if (!generatedText) {
+      return new Response(JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang) }), {
+        status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : 502,
+        headers: corsHeaders,
+      });
+    }
 
     return new Response(JSON.stringify({ text: generatedText, model: usedModel }), {
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: corsHeaders,
     });
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error?.message || "AI service error" }), {
+    console.error("[analyze] Unexpected error:", error?.name || "UnknownError");
+    return new Response(JSON.stringify({ error: formatSafeUpstreamError(undefined, lang) }), {
       status: 500,
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: corsHeaders,
     });
   }
 }
 
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    },
-  });
+export async function onRequestOptions(context: any) {
+  return handleOptionsRequest(context.request, context.env, "POST, OPTIONS");
 }

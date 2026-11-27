@@ -1,14 +1,40 @@
+import {
+  buildCorsHeaders,
+  formatSafeUpstreamError,
+  handleOptionsRequest,
+  verifyRequestAccess,
+} from "../lib/security";
+
 export async function onRequestPost(context: any) {
   const { request, env } = context;
+  const corsHeaders = buildCorsHeaders(request, env);
 
+  const accessError = verifyRequestAccess(request, env);
+  if (accessError) return accessError;
+
+  let lang = "zh";
   try {
     const body = await request.json().catch(() => ({}));
-    const { companyA, companyB, lang = "zh" } = body || {};
+    const companyA = body?.companyA;
+    const companyB = body?.companyB;
+    lang = body?.lang === "en" ? "en" : "zh";
 
     if (!companyA?.name || !companyB?.name) {
       return new Response(JSON.stringify({ error: "Two companies are required" }), {
         status: 400,
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+        headers: corsHeaders,
+      });
+    }
+
+    if (
+      String(companyA.name).length > 120 ||
+      String(companyB.name).length > 120 ||
+      String(companyA.ticker || "").length > 40 ||
+      String(companyB.ticker || "").length > 40
+    ) {
+      return new Response(JSON.stringify({ error: "Invalid company parameter length" }), {
+        status: 400,
+        headers: corsHeaders,
       });
     }
 
@@ -16,7 +42,7 @@ export async function onRequestPost(context: any) {
     if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
       return new Response(JSON.stringify({ error: "GEMINI_API_KEY 未配置。" }), {
         status: 400,
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+        headers: corsHeaders,
       });
     }
 
@@ -39,15 +65,19 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
 
     const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(Boolean);
     let generatedText = "";
-    let lastError: any = null;
+    let lastStatus: number | undefined;
 
     for (const model of candidateModels) {
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": "aistudio-build" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+              "User-Agent": "aistudio-build",
+            },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               systemInstruction: {
@@ -63,7 +93,11 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
           }
         );
 
-        if (!res.ok) throw new Error(`Model ${model} returned ${res.status}: ${await res.text()}`);
+        if (!res.ok) {
+          lastStatus = res.status;
+          console.error(`[compare] Upstream model ${model} failed with status ${res.status}`);
+          continue;
+        }
         const data: any = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (text) {
@@ -71,29 +105,28 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
           break;
         }
       } catch (err: any) {
-        lastError = err;
+        console.error(`[compare] Request error for model ${model}:`, err?.name || "UnknownError");
       }
     }
 
-    if (!generatedText) throw lastError || new Error("Comparison failed");
+    if (!generatedText) {
+      return new Response(JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang) }), {
+        status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : 502,
+        headers: corsHeaders,
+      });
+    }
     return new Response(JSON.stringify({ text: generatedText }), {
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: corsHeaders,
     });
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error?.message || "Comparison error" }), {
+    console.error("[compare] Unexpected error:", error?.name || "UnknownError");
+    return new Response(JSON.stringify({ error: formatSafeUpstreamError(undefined, lang) }), {
       status: 500,
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: corsHeaders,
     });
   }
 }
 
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    },
-  });
+export async function onRequestOptions(context: any) {
+  return handleOptionsRequest(context.request, context.env, "POST, OPTIONS");
 }
