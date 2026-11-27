@@ -66,7 +66,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-slate-200 dark:border-slate-800">
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+        <h2 className="text-2xl font-bold leading-snug tracking-normal text-slate-900 dark:text-slate-50">
           {t.compareTitle}
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{t.compareSubtitle}</p>

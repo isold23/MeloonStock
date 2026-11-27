@@ -54,7 +54,7 @@ export const ResearchArchiveView: React.FC<ResearchArchiveViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+          <h2 className="text-2xl font-bold leading-snug tracking-normal text-slate-900 dark:text-slate-50">
             {t.archiveTitle}
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{t.archiveSubtitle}</p>

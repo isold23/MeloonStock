@@ -70,6 +70,7 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
                 key={ring}
                 points={pts}
                 fill="none"
+                stroke="#e2e8f0"
                 className="stroke-slate-200 dark:stroke-slate-800"
                 strokeWidth={1}
               />
@@ -85,6 +86,7 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
                 y1={center}
                 x2={outer.x}
                 y2={outer.y}
+                stroke="#e2e8f0"
                 className="stroke-slate-200 dark:stroke-slate-800"
                 strokeWidth={1}
               />
@@ -94,6 +96,8 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
           {compareDimensions && compareDimensions.length === count && (
             <polygon
               points={buildPolygonPoints(compareDimensions)}
+              fill="rgba(245, 158, 11, 0.15)"
+              stroke="#f59e0b"
               className="fill-amber-500/15 stroke-amber-500"
               strokeWidth={1.75}
               strokeDasharray="4 3"
@@ -102,6 +106,8 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
 
           <polygon
             points={buildPolygonPoints(dimensions)}
+            fill="rgba(13, 148, 136, 0.15)"
+            stroke="#0d9488"
             className="fill-teal-600/15 stroke-teal-600 dark:fill-teal-400/20 dark:stroke-teal-400"
             strokeWidth={2}
           />
@@ -123,6 +129,8 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
                   cx={vertex.x}
                   cy={vertex.y}
                   r={isSelected ? 5.5 : 4}
+                  fill={isSelected ? '#0d9488' : 'rgba(13, 148, 136, 0.8)'}
+                  stroke="#ffffff"
                   className={
                     isSelected
                       ? 'fill-teal-600 dark:fill-teal-400 stroke-white dark:stroke-slate-900'
@@ -135,6 +143,9 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
                   y={labelPos.y}
                   textAnchor="middle"
                   dominantBaseline="central"
+                  fontSize="10"
+                  fontWeight={isSelected ? '600' : '500'}
+                  fill={isSelected ? '#0f766e' : '#475569'}
                   className={`text-[10px] font-medium transition-colors ${
                     isSelected
                       ? 'fill-teal-700 dark:fill-teal-300 font-semibold'

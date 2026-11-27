@@ -15,8 +15,24 @@
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    text-wrap: balance;
   }
+}
+
+/* Stabilize fonts and spacing during PDF canvas capture so html-to-image SVG foreignObject never suffers webfont metric mismatch */
+.pdf-exporting {
+  --font-display: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-sans);
+}
+
+.pdf-exporting h1,
+.pdf-exporting h2,
+.pdf-exporting h3,
+.pdf-exporting h4 {
+  font-family: var(--font-display) !important;
+  letter-spacing: 0 !important;
+  text-wrap: normal !important;
 }
 
 @layer utilities {
@@ -62,10 +78,11 @@
 .research-prose h4 {
   font-family: var(--font-display);
   font-weight: 700;
+  letter-spacing: normal;
   color: #0f172a;
   margin-top: 1.5rem;
   margin-bottom: 0.65rem;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 .dark .research-prose h1,
 .dark .research-prose h2,

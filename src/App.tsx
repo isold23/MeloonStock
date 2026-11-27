@@ -61,7 +61,7 @@ import {
 import { analyzeDimension, synthesizeExecutiveBrief } from './utils/api';
 import {
   downloadMarkdownFile,
-  exportElementToPDF,
+  exportReportToPDF,
   WATERMARK_TEXT,
 } from './utils/exportReport';
 import { MarkdownRenderer } from './components/MarkdownRenderer';
@@ -476,22 +476,23 @@ export default function App() {
   const handleExportPDF = async () => {
     setIsExporting(true);
     setExportError(null);
-    const prevMode = readingMode;
-    if (prevMode === 'chapter') {
-      setReadingMode('scroll');
-      await new Promise((r) => setTimeout(r, 120));
-    }
 
     try {
-      await exportElementToPDF('report-content', company, lang, watermarkEnabled);
+      await exportReportToPDF({
+        company,
+        chapters,
+        synthesis,
+        notes,
+        conviction,
+        createdAt,
+        lang,
+        watermarkEnabled,
+      });
     } catch (err: any) {
       setExportError(
         err?.message || (lang === 'en' ? 'Failed to export PDF' : '导出报告失败，请稍后重试')
       );
     } finally {
-      if (prevMode === 'chapter') {
-        setReadingMode('chapter');
-      }
       setIsExporting(false);
     }
   };
@@ -687,7 +688,7 @@ export default function App() {
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="font-mono text-xs tabular-nums text-slate-400 w-5 shrink-0">
+                            <span className="font-mono text-xs tabular-nums text-slate-400 w-6 shrink-0">
                               {String(step.id).padStart(2, '0')}
                             </span>
                             <span className="truncate">{step.shortTitle[lang]}</span>
@@ -882,7 +883,7 @@ export default function App() {
               {/* Launch Hero & Research Input */}
               <section className="space-y-6">
                 <div className="space-y-2.5">
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 max-w-2xl">
+                  <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight tracking-normal text-slate-900 dark:text-slate-50 max-w-2xl">
                     {t.heroTitle}
                   </h1>
                   <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
@@ -1219,19 +1220,15 @@ export default function App() {
                           <button
                             onClick={handleExportPDF}
                             disabled={isExporting}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                            aria-busy={isExporting}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
                           >
                             {isExporting ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                {t.exportingReport}
-                              </>
+                              <Loader2 className="w-4 h-4 animate-spin" />
                             ) : (
-                              <>
-                                <Download className="w-4 h-4" />
-                                {t.exportReport}
-                              </>
+                              <Download className="w-4 h-4" />
                             )}
+                            {t.exportReport}
                           </button>
                         </>
                       )}
@@ -1272,12 +1269,15 @@ export default function App() {
                 <ReportWatermarkOverlay enabled={watermarkEnabled} />
 
                 {/* Report Masthead */}
-                <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div
+                  data-pdf-block="true"
+                  className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+                >
                   <div className="space-y-1.5">
                     <div className="text-xs font-medium text-teal-700 dark:text-teal-400">
                       {t.reportBrandTag}
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+                    <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight tracking-normal text-slate-900 dark:text-slate-50">
                       {company.name}
                     </h1>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -1314,7 +1314,10 @@ export default function App() {
                   isSynthesizing ||
                   synthesisError ||
                   (!isAnalyzing && completedCount >= 3)) && (
-                  <section className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 page-break-inside-avoid">
+                  <section
+                    data-pdf-block="true"
+                    className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 page-break-inside-avoid"
+                  >
                     <div className="flex items-center justify-between gap-4 mb-5">
                       <div>
                         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
@@ -1409,6 +1412,7 @@ export default function App() {
 
                 {/* Personal Investment Thesis Memo */}
                 <section
+                  data-pdf-block="true"
                   className={`bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 ${
                     !notes.trim() ? 'no-export' : ''
                   }`}
@@ -1467,14 +1471,15 @@ export default function App() {
                       <section
                         key={ch.id}
                         id={`report-${ch.id}`}
+                        data-pdf-block="true"
                         className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 page-break-inside-avoid"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 dark:border-slate-800">
-                          <div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs leading-normal text-slate-500 dark:text-slate-400 mb-1">
                               {def.category[lang]} · {def.subtitle[lang]}
                             </div>
-                            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                            <h2 className="text-xl font-bold leading-snug tracking-normal text-slate-900 dark:text-slate-50 break-words">
                               {def.title[lang]}
                             </h2>
                           </div>
