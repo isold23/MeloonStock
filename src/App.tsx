@@ -14,15 +14,11 @@ import {
   AlertCircle,
   CheckCircle2,
   Square,
-  ChevronLeft,
-  ChevronRight,
   Sun,
   Moon,
   Menu,
   X,
   MessageSquarePlus,
-  BookOpen,
-  ScrollText,
   Languages,
   Stamp,
 } from 'lucide-react';
@@ -33,7 +29,6 @@ import {
   ConvictionLevel,
   ExecutiveSynthesis,
   FollowUpMessage,
-  ReadingMode,
   ReportChapterState,
   SavedResearchRecord,
   WorkspaceView,
@@ -105,7 +100,6 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [synthesisError, setSynthesisError] = useState<string | null>(null);
-  const [readingMode, setReadingMode] = useState<ReadingMode>('scroll');
   const [focusedChapterId, setFocusedChapterId] = useState<number>(1);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -500,12 +494,10 @@ export default function App() {
   const handleSelectChapter = (id: number) => {
     setFocusedChapterId(id);
     setMobileSidebarOpen(false);
-    if (readingMode === 'scroll') {
-      const el = document.getElementById(`report-${id}`);
-      if (el) {
-        const y = el.getBoundingClientRect().top + window.scrollY - 88;
-        window.scrollTo({ top: y, behavior: 'smooth' });
-      }
+    const el = document.getElementById(`report-${id}`);
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - 88;
+      window.scrollTo({ top: y, behavior: 'smooth' });
     }
   };
 
@@ -556,12 +548,10 @@ export default function App() {
     [marketFilter]
   );
 
-  const visibleChapters = useMemo(() => {
-    if (readingMode === 'chapter') {
-      return chapters.filter((c) => c.id === focusedChapterId);
-    }
-    return chapters.filter((c) => c.status !== 'idle');
-  }, [chapters, readingMode, focusedChapterId]);
+  const visibleChapters = useMemo(
+    () => chapters.filter((c) => c.status !== 'idle'),
+    [chapters]
+  );
 
   const starredRecords = useMemo(() => library.filter((r) => r.starred), [library]);
 
@@ -674,7 +664,7 @@ export default function App() {
                         <button
                           key={step.id}
                           onClick={() => {
-                            if (status !== 'idle' || readingMode === 'chapter') {
+                            if (status !== 'idle') {
                               handleSelectChapter(step.id);
                             }
                           }}
@@ -1153,31 +1143,6 @@ export default function App() {
                     <Stamp className="w-3.5 h-3.5" />
                     {watermarkEnabled ? t.watermarkOn : t.watermarkOff}
                   </button>
-
-                  <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
-                    <button
-                      onClick={() => setReadingMode('scroll')}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                        readingMode === 'scroll'
-                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <ScrollText className="w-3.5 h-3.5" />
-                      {t.modeScroll}
-                    </button>
-                    <button
-                      onClick={() => setReadingMode('chapter')}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                        readingMode === 'chapter'
-                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      {t.modeChapter}
-                    </button>
-                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -1437,31 +1402,6 @@ export default function App() {
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 leading-relaxed"
                   />
                 </section>
-
-                {/* Single-Chapter Navigation Bar */}
-                {readingMode === 'chapter' && (
-                  <div className="no-export flex items-center justify-between bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
-                    <button
-                      onClick={() => setFocusedChapterId((prev) => Math.max(1, prev - 1))}
-                      disabled={focusedChapterId <= 1}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-300 disabled:opacity-30 hover:text-teal-700 dark:hover:text-teal-400"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                      {t.prevChapter}
-                    </button>
-                    <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                      {t.dimensionLabel} {focusedChapterId} / 10
-                    </span>
-                    <button
-                      onClick={() => setFocusedChapterId((prev) => Math.min(10, prev + 1))}
-                      disabled={focusedChapterId >= 10}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-300 disabled:opacity-30 hover:text-teal-700 dark:hover:text-teal-400"
-                    >
-                      {t.nextChapter}
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
 
                 {/* 10-Dimension Chapters */}
                 <div className="space-y-6">
