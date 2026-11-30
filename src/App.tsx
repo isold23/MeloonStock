@@ -53,7 +53,7 @@ import {
   saveWatermarkPreference,
   upsertResearchRecord,
 } from './utils/storage';
-import { analyzeDimension, synthesizeExecutiveBrief } from './utils/api';
+import { analyzeDimension, analyzeDimensionBatch, synthesizeExecutiveBrief } from './utils/api';
 import {
   downloadMarkdownFile,
   exportReportToPDF,
@@ -350,59 +350,79 @@ export default function App() {
     setNotes(baseNotes);
     setFollowUps(baseFollowUps);
 
-    const batchSize = 2;
-    for (let i = 0; i < ANALYSIS_STEPS.length; i += batchSize) {
+    const categoryGroups = [
+      [1, 2, 3],
+      [4, 5, 6, 7],
+      [8, 9, 10],
+    ];
+
+    for (let groupIdx = 0; groupIdx < categoryGroups.length; groupIdx++) {
       if (controller.signal.aborted) break;
 
-      const batch = ANALYSIS_STEPS.slice(i, i + batchSize);
-      const batchIds = batch.map((b) => b.id);
+      const groupIds = categoryGroups[groupIdx];
+      const batchSteps = ANALYSIS_STEPS.filter((s) => groupIds.includes(s.id));
 
       workingChapters = workingChapters.map((ch) =>
-        batchIds.includes(ch.id) ? { ...ch, status: 'loading' } : ch
+        groupIds.includes(ch.id) ? { ...ch, status: 'loading' } : ch
       );
       setChapters(workingChapters);
 
-      await Promise.all(
-        batch.map(async (step) => {
-          try {
-            const text = await analyzeDimension(
-              step.prompt(targetCompany, targetLang),
-              step.id,
-              targetDepth,
-              targetLang,
-              controller.signal
-            );
-            workingChapters = workingChapters.map((ch) =>
-              ch.id === step.id
-                ? { ...ch, content: text, status: 'completed', updatedAt: Date.now() }
-                : ch
-            );
-          } catch (err: any) {
-            if (err?.name === 'AbortError') {
-              workingChapters = workingChapters.map((ch) =>
-                ch.id === step.id && ch.status === 'loading'
-                  ? { ...ch, status: 'idle' }
-                  : ch
-              );
-            } else {
-              workingChapters = workingChapters.map((ch) =>
-                ch.id === step.id
-                  ? {
-                      ...ch,
-                      content:
-                        err?.message ||
-                        (targetLang === 'en'
-                          ? 'Generation failed. Click Retry to regenerate this section.'
-                          : '该维度生成失败，请点击单章重试。'),
-                      status: 'error',
-                    }
-                  : ch
-              );
-            }
+      try {
+        const results = await analyzeDimensionBatch(
+          batchSteps.map((step) => ({
+            id: step.id,
+            title: step.title[targetLang],
+            prompt: step.prompt(targetCompany, targetLang),
+          })),
+          targetDepth,
+          targetLang,
+          controller.signal
+        );
+
+        const contentMap = new Map(
+          results.map((item) => [Number(item.id), typeof item.content === 'string' ? item.content : ''])
+        );
+
+        workingChapters = workingChapters.map((ch) => {
+          if (!groupIds.includes(ch.id)) return ch;
+          const content = contentMap.get(ch.id)?.trim();
+          if (content) {
+            return { ...ch, content, status: 'completed', updatedAt: Date.now() };
           }
-          setChapters([...workingChapters]);
-        })
-      );
+          return {
+            ...ch,
+            content:
+              targetLang === 'en'
+                ? 'This section returned empty content. Click Retry to regenerate.'
+                : '该维度返回内容为空，请点击单章重试。',
+            status: 'error',
+          };
+        });
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          workingChapters = workingChapters.map((ch) =>
+            groupIds.includes(ch.id) && ch.status === 'loading'
+              ? { ...ch, status: 'idle' }
+              : ch
+          );
+        } else {
+          workingChapters = workingChapters.map((ch) =>
+            groupIds.includes(ch.id)
+              ? {
+                  ...ch,
+                  content:
+                    err?.message ||
+                    (targetLang === 'en'
+                      ? 'Generation failed. Click Retry to regenerate this section.'
+                      : '该维度生成失败，请点击单章重试。'),
+                  status: 'error',
+                }
+              : ch
+          );
+        }
+      }
+
+      setChapters([...workingChapters]);
 
       if (workingChapters.some((c) => c.status === 'completed')) {
         persistCurrentRecord({
@@ -420,8 +440,8 @@ export default function App() {
         });
       }
 
-      if (i + batchSize < ANALYSIS_STEPS.length && !controller.signal.aborted) {
-        await new Promise((r) => setTimeout(r, 400));
+      if (groupIdx < categoryGroups.length - 1 && !controller.signal.aborted) {
+        await new Promise((r) => setTimeout(r, 1200));
       }
     }
 
@@ -487,6 +507,7 @@ export default function App() {
         createdAt,
         lang,
         watermarkEnabled,
+        watermarkText: WATERMARK_TEXT,
       });
     } catch (err: any) {
       setExportError(
@@ -1237,7 +1258,7 @@ export default function App() {
 
               {/* Exportable Report Content Wrapper with Watermark Overlay */}
               <div id="report-content" className="relative space-y-6">
-                <ReportWatermarkOverlay enabled={watermarkEnabled} />
+                <ReportWatermarkOverlay enabled={watermarkEnabled} text={WATERMARK_TEXT} />
 
                 {/* Report Masthead */}
                 <div

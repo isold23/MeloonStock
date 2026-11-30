@@ -99,6 +99,9 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
                   },
                 ],
               },
+              generationConfig: {
+                thinkingConfig: { thinkingLevel: "LOW" },
+              },
             }),
           },
           24_000

@@ -7,7 +7,7 @@ export default async function handler(req: any, res: any) {
     if (!company?.name || !question) {
       return res.status(400).json({ error: "Company and question are required" });
     }
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || "").replace(/[\r\n\s]+/g, "");
     if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
       return res.status(400).json({ error: "GEMINI_API_KEY is not configured." });
     }
@@ -28,14 +28,21 @@ export default async function handler(req: any, res: any) {
     for (const model of candidateModels) {
       try {
         const fetchRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": "aistudio-build" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+              "User-Agent": "aistudio-build",
+            },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               systemInstruction: {
                 parts: [{ text: isEn ? "Answer in English using Markdown." : "请用简体中文和 Markdown 回答追问。" }],
+              },
+              generationConfig: {
+                thinkingConfig: { thinkingLevel: "LOW" },
               },
             }),
           }

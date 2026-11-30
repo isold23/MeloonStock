@@ -108,6 +108,9 @@ ${historyText ? `\n历史对话上下文：\n${historyText}` : ""}
                   },
                 ],
               },
+              generationConfig: {
+                thinkingConfig: { thinkingLevel: "LOW" },
+              },
             }),
           },
           24_000

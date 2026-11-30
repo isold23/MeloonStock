@@ -95,6 +95,7 @@ ${reportsContext ? `\n已生成分析摘要参考：\n${reportsContext.slice(0, 
                 ],
               },
               generationConfig: {
+                thinkingConfig: { thinkingLevel: "LOW" },
                 responseMimeType: "application/json",
                 responseSchema: {
                   type: "OBJECT",

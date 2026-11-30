@@ -52,22 +52,29 @@ async function postJson<T>(
       }
 
       const errMessage = error?.message || '';
+      const isRateLimited =
+        errMessage.includes('429') ||
+        errMessage.includes('RESOURCE_EXHAUSTED') ||
+        errMessage.includes('请求过于频繁') ||
+        errMessage.includes('频率暂时达到上限') ||
+        errMessage.toLowerCase().includes('rate limit');
+
       const isTransient =
         !errMessage.includes('405') &&
         !errMessage.includes('GEMINI_API_KEY') &&
-        (errMessage.includes('429') ||
+        (isRateLimited ||
           errMessage.includes('503') ||
           errMessage.includes('502') ||
           errMessage.includes('504') ||
           errMessage.includes('Backend connecting') ||
-          errMessage.includes('RESOURCE_EXHAUSTED') ||
           errMessage.includes('UNAVAILABLE') ||
           errMessage.includes('Failed to fetch') ||
           errMessage.includes('NetworkError') ||
           errMessage.includes('network'));
 
       if (isTransient && attempt < retries) {
-        const backoff = delay * Math.pow(2, attempt);
+        const baseBackoff = delay * Math.pow(2, attempt);
+        const backoff = isRateLimited ? Math.max(4500, baseBackoff) : baseBackoff;
         await new Promise((resolve) => setTimeout(resolve, backoff));
         continue;
       }
@@ -76,6 +83,31 @@ async function postJson<T>(
   }
 
   throw new Error('Request timed out after retries. Please try again.');
+}
+
+export interface BatchStepPayload {
+  id: number;
+  title: string;
+  prompt: string;
+}
+
+export interface BatchStepResult {
+  id: number;
+  content: string;
+}
+
+export async function analyzeDimensionBatch(
+  steps: BatchStepPayload[],
+  depth: AnalysisDepth,
+  lang: AppLanguage,
+  signal?: AbortSignal
+): Promise<BatchStepResult[]> {
+  const data = await postJson<{ chapters?: BatchStepResult[] }>(
+    '/api/analyze',
+    { steps, depth, lang },
+    { retries: 2, delay: 2000, signal }
+  );
+  return Array.isArray(data.chapters) ? data.chapters : [];
 }
 
 export async function analyzeDimension(

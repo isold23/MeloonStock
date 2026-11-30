@@ -1,7 +1,7 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -25,6 +25,16 @@ function createGeminiClient() {
       },
     },
   });
+}
+
+function getErrorStatus(error: any): number {
+  const rawStatus = Number(error?.status || error?.code);
+  if (rawStatus >= 400 && rawStatus < 600) return rawStatus;
+  const msg = String(error?.message || "");
+  if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) return 429;
+  if (msg.includes("401")) return 401;
+  if (msg.includes("403") || msg.includes("PERMISSION_DENIED")) return 403;
+  return 400;
 }
 
 function parseGeminiError(error: any): string {
@@ -57,19 +67,29 @@ async function generateWithFallback(
   config: Record<string, any>
 ): Promise<{ text: string; model: string }> {
   let lastError: any = null;
+  const finalConfig = {
+    thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    ...config,
+  };
+
   for (const modelName of CANDIDATE_MODELS) {
     try {
       const response = await ai.models.generateContent({
         model: modelName,
         contents,
-        config,
+        config: finalConfig,
       });
       if (response?.text) {
         return { text: response.text, model: modelName };
       }
     } catch (modelErr: any) {
       lastError = modelErr;
-      console.warn(`Model ${modelName} encountered error:`, modelErr?.message || modelErr);
+      const status = getErrorStatus(modelErr);
+      if (status === 429) {
+        console.log(`Model ${modelName} rate-limited (429), falling back to next model...`);
+      } else {
+        console.log(`Model ${modelName} unavailable (${status}), falling back...`);
+      }
     }
   }
   throw lastError || new Error("未能生成分析内容。");
@@ -104,12 +124,13 @@ async function startServer() {
     });
   });
 
-  // 1. Single Dimension Deep Analysis
+  // 1. Single or Batched Multi-Dimension Deep Analysis
   app.post("/api/analyze", async (req, res) => {
     try {
-      const { prompt, depth = "standard", lang = "zh" } = req.body || {};
-      if (!prompt) {
-        return res.status(400).json({ error: "Prompt is required" });
+      const { prompt, steps, depth = "standard", lang = "zh" } = req.body || {};
+      const isBatch = Array.isArray(steps) && steps.length > 0;
+      if (!isBatch && !prompt) {
+        return res.status(400).json({ error: "Prompt or steps is required" });
       }
 
       const ai = createGeminiClient();
@@ -123,14 +144,16 @@ async function startServer() {
       }
 
       const isEn = lang === "en";
+      const thinkingLevel =
+        depth === "institutional" ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
       const depthInstruction = isEn
         ? depth === "concise"
-          ? "Write a crisp, high-density investment memo under 350 words focusing strictly on key takeaways and figures."
+          ? "Write a crisp, high-density investment memo under 300 words per section focusing strictly on key takeaways and figures."
           : depth === "institutional"
           ? "Write an institutional buy-side deep-dive unpacking unit economics, quantitative comparisons, and Markdown comparison tables where helpful."
           : "Write a well-structured buy-side equity research section balancing rigor and clarity, using subheadings, bullet points, and Markdown tables where appropriate."
         : depth === "concise"
-        ? "请采用精炼高密度的投研备忘录风格，控制在 300-450 字以内，直击关键结论与核心数字。"
+        ? "请采用精炼高密度的投研备忘录风格，每节控制在 300-450 字以内，直击关键结论与核心数字。"
         : depth === "institutional"
         ? "请采用机构买方深度研究报告风格，详尽拆解底层商业逻辑、单位经济模型与量化比较，在合适处使用 Markdown 表格对比关键指标。"
         : "请采用结构清晰的买方投研分析风格，兼顾深度与可读性，善用小标题、要点列表和必要的 Markdown 表格。";
@@ -139,13 +162,53 @@ async function startServer() {
         ? `You are a senior buy-side equity research analyst with 15 years of institutional experience. Respond strictly in English in an objective, analytical, and incisive tone. ${depthInstruction} Avoid generic fluff and anchor claims in business logic.`
         : `你是一位拥有 15 年买方投研经验的资深股票分析师。请严格使用简体中文，以客观、理性、直击本质的专业语气回答。${depthInstruction} 避免空洞套话，给出具备可验证逻辑的分析判断。`;
 
-      const result = await generateWithFallback(ai, prompt, { systemInstruction });
+      if (isBatch) {
+        const batchPrompt = isEn
+          ? `Analyze each of the following ${steps.length} dimensions thoroughly and independently. Return strict JSON containing a "chapters" array with one item per requested dimension id, where "content" is rich Markdown (do not repeat the main chapter title at the top of content):\n\n${steps
+              .map((s: any) => `### Dimension ${s.id}: ${s.title}\n${s.prompt}`)
+              .join("\n\n")}`
+          : `请严格按以下 ${steps.length} 个投研维度逐一深入分析，并返回规范 JSON（包含 chapters 数组，每个元素对应请求的 id，content 为完整的 Markdown 正文分析，正文中无需重复章节大标题）：\n\n${steps
+              .map((s: any) => `### 维度 ${s.id}：${s.title}\n${s.prompt}`)
+              .join("\n\n")}`;
+
+        const result = await generateWithFallback(ai, batchPrompt, {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel },
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              chapters: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    id: { type: Type.INTEGER },
+                    content: { type: Type.STRING },
+                  },
+                  required: ["id", "content"],
+                },
+              },
+            },
+            required: ["chapters"],
+          },
+        });
+
+        const parsed = JSON.parse(result.text);
+        return res.json({ chapters: parsed.chapters || [], model: result.model });
+      }
+
+      const result = await generateWithFallback(ai, prompt, {
+        systemInstruction,
+        thinkingConfig: { thinkingLevel },
+      });
       res.json({ text: result.text, model: result.model });
     } catch (error: any) {
-      console.error("Gemini /api/analyze Error:", error);
-      res.status(400).json({
+      const status = getErrorStatus(error);
+      console.error("Gemini /api/analyze Error:", parseGeminiError(error));
+      res.status(status).json({
         error: parseGeminiError(error),
-        status: error?.status || 400,
+        status,
       });
     }
   });
@@ -229,8 +292,9 @@ ${reportsContext ? `\n已生成分析摘要参考：\n${reportsContext.slice(0, 
       const parsed = JSON.parse(result.text);
       res.json({ synthesis: parsed, model: result.model });
     } catch (error: any) {
-      console.error("Gemini /api/synthesize Error:", error);
-      res.status(400).json({ error: parseGeminiError(error) });
+      const status = getErrorStatus(error);
+      console.error("Gemini /api/synthesize Error:", parseGeminiError(error));
+      res.status(status).json({ error: parseGeminiError(error), status });
     }
   });
 
@@ -280,8 +344,9 @@ ${historyText ? `\n历史对话上下文：\n${historyText}` : ""}
 
       res.json({ text: result.text, model: result.model });
     } catch (error: any) {
-      console.error("Gemini /api/followup Error:", error);
-      res.status(400).json({ error: parseGeminiError(error) });
+      const status = getErrorStatus(error);
+      console.error("Gemini /api/followup Error:", parseGeminiError(error));
+      res.status(status).json({ error: parseGeminiError(error), status });
     }
   });
 
@@ -327,8 +392,9 @@ Structure your response in clean Markdown:
 
       res.json({ text: result.text, model: result.model });
     } catch (error: any) {
-      console.error("Gemini /api/compare Error:", error);
-      res.status(400).json({ error: parseGeminiError(error) });
+      const status = getErrorStatus(error);
+      console.error("Gemini /api/compare Error:", parseGeminiError(error));
+      res.status(status).json({ error: parseGeminiError(error), status });
     }
   });
 
