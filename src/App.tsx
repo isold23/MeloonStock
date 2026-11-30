@@ -110,6 +110,7 @@ export default function App() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [marketFilter, setMarketFilter] = useState<'ALL' | 'HK' | 'US' | 'A'>('ALL');
+  const [presetQuery, setPresetQuery] = useState('');
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const t = UI_COPY[lang];
@@ -592,13 +593,45 @@ export default function App() {
     }
   };
 
-  const filteredPresets = useMemo(
-    () =>
-      marketFilter === 'ALL'
-        ? PRESET_COMPANIES
-        : PRESET_COMPANIES.filter((p) => p.market === marketFilter),
-    [marketFilter]
+  const presetCounts = useMemo(
+    () => ({
+      ALL: PRESET_COMPANIES.length,
+      HK: PRESET_COMPANIES.filter((p) => p.market === 'HK').length,
+      US: PRESET_COMPANIES.filter((p) => p.market === 'US').length,
+      A: PRESET_COMPANIES.filter((p) => p.market === 'A').length,
+    }),
+    []
   );
+
+  const groupedPresets = useMemo(() => {
+    const q = presetQuery.trim().toLowerCase();
+    const markets: Array<{ market: 'HK' | 'US' | 'A'; heading: string }> = [
+      { market: 'HK', heading: t.marketTop20HK },
+      { market: 'US', heading: t.marketTop20US },
+      { market: 'A', heading: t.marketTop20A },
+    ];
+
+    return markets
+      .filter((m) => marketFilter === 'ALL' || marketFilter === m.market)
+      .map((m) => {
+        const ranked = PRESET_COMPANIES.filter((p) => p.market === m.market).map((p, idx) => ({
+          ...p,
+          rank: idx + 1,
+        }));
+        const items = q
+          ? ranked.filter(
+              (p) =>
+                p.name.zh.toLowerCase().includes(q) ||
+                p.name.en.toLowerCase().includes(q) ||
+                p.ticker.toLowerCase().includes(q) ||
+                p.industry.zh.toLowerCase().includes(q) ||
+                p.industry.en.toLowerCase().includes(q)
+            )
+          : ranked;
+        return { ...m, items };
+      })
+      .filter((g) => g.items.length > 0);
+  }, [marketFilter, presetQuery, t.marketTop20HK, t.marketTop20US, t.marketTop20A]);
 
   const visibleChapters = useMemo(
     () => chapters.filter((c) => c.status !== 'idle'),
@@ -1025,9 +1058,9 @@ export default function App() {
                 </form>
               </section>
 
-              {/* Popular Market Presets (1-Click Launch) */}
-              <section className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Popular Market Presets (Top 20 per Market · 1-Click Launch) */}
+              <section className="space-y-5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
                       {t.presetsTitle}
@@ -1036,66 +1069,113 @@ export default function App() {
                       {t.presetsSubtitle}
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 self-start">
-                    {(
-                      [
-                        { id: 'ALL', label: t.marketAll },
-                        { id: 'HK', label: t.marketHK },
-                        { id: 'US', label: t.marketUS },
-                        { id: 'A', label: t.marketA },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() => setMarketFilter(m.id)}
-                        className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                          marketFilter === m.id
-                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={presetQuery}
+                        onChange={(e) => setPresetQuery(e.target.value)}
+                        placeholder={t.presetFilterPlaceholder}
+                        className="w-44 sm:w-48 pl-8 pr-6 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-teal-600"
+                      />
+                      {presetQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setPresetQuery('')}
+                          aria-label="Clear filter"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                      {(
+                        [
+                          { id: 'ALL', label: `${t.marketAll} (${presetCounts.ALL})` },
+                          { id: 'HK', label: `${t.marketHK} (${presetCounts.HK})` },
+                          { id: 'US', label: `${t.marketUS} (${presetCounts.US})` },
+                          { id: 'A', label: `${t.marketA} (${presetCounts.A})` },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => setMarketFilter(m.id)}
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                            marketFilter === m.id
+                              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  {filteredPresets.map((preset) => (
-                    <button
-                      key={preset.ticker}
-                      onClick={() =>
-                        runAnalysis(
-                          {
-                            name: preset.name[lang],
-                            ticker: preset.ticker,
-                            industry: preset.industry[lang],
-                          },
-                          depth,
-                          lang
-                        )
-                      }
-                      className="group text-left bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-teal-600/60 dark:hover:border-teal-500/60 rounded-xl p-4 transition-colors flex flex-col justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex items-baseline justify-between gap-2 mb-1">
-                          <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
-                            {preset.name[lang]}
-                          </span>
-                          <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                            {preset.ticker}
+                {groupedPresets.length === 0 ? (
+                  <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    {t.noPresetMatch}
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {groupedPresets.map((group) => (
+                      <div key={group.market} className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            {group.heading}
+                          </h3>
+                          <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                            {group.items.length}/20
                           </span>
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {marketLabel(preset.market, lang)} · {preset.industry[lang]}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          {group.items.map((preset) => (
+                            <button
+                              key={`${preset.market}-${preset.ticker}`}
+                              onClick={() =>
+                                runAnalysis(
+                                  {
+                                    name: preset.name[lang],
+                                    ticker: preset.ticker,
+                                    industry: preset.industry[lang],
+                                  },
+                                  depth,
+                                  lang
+                                )
+                              }
+                              className="group text-left bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-teal-600/60 dark:hover:border-teal-500/60 rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-2"
+                            >
+                              <div>
+                                <div className="flex items-baseline justify-between gap-2 mb-1">
+                                  <div className="flex items-baseline gap-1.5 min-w-0">
+                                    <span className="font-mono text-[11px] tabular-nums text-teal-700 dark:text-teal-400 shrink-0">
+                                      #{String(preset.rank).padStart(2, '0')}
+                                    </span>
+                                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors truncate">
+                                      {preset.name[lang]}
+                                    </span>
+                                  </div>
+                                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                                    {preset.ticker}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                  {marketLabel(preset.market, lang)} · {preset.industry[lang]}
+                                </div>
+                              </div>
+                              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                                {preset.note[lang]}
+                              </p>
+                            </button>
+                          ))}
                         </div>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                        {preset.note[lang]}
-                      </p>
-                    </button>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </section>
 
               {/* Recent Saved Reports Resume Strip */}
