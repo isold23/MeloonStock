@@ -76,7 +76,13 @@ function createEmptyChapters(): ReportChapterState[] {
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadThemePreference());
-  const [lang, setLang] = useState<AppLanguage>(() => loadLanguagePreference());
+  const [lang, setLang] = useState<AppLanguage>(() => {
+    if (typeof window !== 'undefined') {
+      const queryLang = new URLSearchParams(window.location.search).get('lang');
+      if (queryLang === 'en' || queryLang === 'zh') return queryLang;
+    }
+    return loadLanguagePreference();
+  });
   const [watermarkEnabled, setWatermarkEnabled] = useState<boolean>(() =>
     loadWatermarkPreference()
   );
@@ -129,35 +135,54 @@ export default function App() {
     saveLanguagePreference(lang);
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
 
-    const pageTitle =
-      view === 'research' && hasStartedReport && company.name
-        ? `${company.name} (${company.ticker}) – ${
-            lang === 'en' ? 'Equity Research Report | StockInsight AI' : '深度投研报告 | StockInsight AI'
-          }`
-        : t.seoTitle;
+    let pageTitle: string = t.seoTitle;
+    let desc: string = t.seoDescription;
+
+    if (view === 'archive') {
+      pageTitle = t.archiveSeoTitle;
+      desc = t.archiveSeoDescription;
+    } else if (view === 'compare') {
+      pageTitle = t.compareSeoTitle;
+      desc = t.compareSeoDescription;
+    } else if (view === 'research' && hasStartedReport && company.name) {
+      pageTitle = `${company.name} (${company.ticker}) – ${
+        lang === 'en' ? '10-Point Equity Research | StockInsight AI' : '10维深度投研报告 | StockInsight AI'
+      }`;
+      desc =
+        lang === 'en'
+          ? `Read the 10-point fundamental equity research memo for ${company.name} (${company.ticker})${company.industry ? ` in ${company.industry}` : ''}, including 5-axis radar profile, bull/bear scenarios, and valuation.`
+          : `查看 ${company.name}（${company.ticker}）10维基本面深度投研报告，涵盖商业模式、护城河、财务质量、五维雷达画像与估值思考。`;
+    }
 
     document.title = pageTitle;
 
-    const desc = t.seoDescription;
     const setMeta = (selector: string, attr: string, value: string) => {
       const el = document.querySelector(selector);
       if (el) el.setAttribute(attr, value);
     };
 
+    const currentOrigin =
+      typeof window !== 'undefined' && window.location.origin
+        ? window.location.origin
+        : 'https://stock.meloon.top';
+    const currentUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}${lang === 'en' ? '?lang=en' : ''}`
+        : 'https://stock.meloon.top/';
+    const ogImageUrl = `${currentOrigin}/og-cover.jpg`;
+
     setMeta('meta[name="description"]', 'content', desc);
     setMeta('meta[property="og:title"]', 'content', pageTitle);
     setMeta('meta[property="og:description"]', 'content', desc);
+    setMeta('meta[property="og:locale"]', 'content', lang === 'en' ? 'en_US' : 'zh_CN');
+    setMeta('meta[property="og:url"]', 'content', currentUrl);
+    setMeta('meta[property="og:image"]', 'content', ogImageUrl);
     setMeta('meta[name="twitter:title"]', 'content', pageTitle);
     setMeta('meta[name="twitter:description"]', 'content', desc);
-
-    const currentUrl =
-      typeof window !== 'undefined'
-        ? window.location.origin + window.location.pathname
-        : 'https://stock.meloon.top/';
-    setMeta('meta[property="og:url"]', 'content', currentUrl);
     setMeta('meta[name="twitter:url"]', 'content', currentUrl);
+    setMeta('meta[name="twitter:image"]', 'content', ogImageUrl);
     setMeta('link[rel="canonical"]', 'href', currentUrl);
-  }, [lang, view, hasStartedReport, company.name, company.ticker, t.seoTitle, t.seoDescription]);
+  }, [lang, view, hasStartedReport, company.name, company.ticker, company.industry, t]);
 
   // Persist watermark toggle
   useEffect(() => {
@@ -1123,6 +1148,36 @@ export default function App() {
                   </div>
                 </section>
               )}
+
+              {/* 10-Dimension Framework Overview (Semantic & Indexable Landing Summary) */}
+              <section className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
+                    {t.frameworkTitle}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {t.frameworkSubtitle}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {ANALYSIS_STEPS.map((step) => (
+                    <div
+                      key={step.id}
+                      className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-3"
+                    >
+                      <div className="font-mono text-[11px] tabular-nums text-teal-700 dark:text-teal-400 mb-0.5">
+                        {String(step.id).padStart(2, '0')}
+                      </div>
+                      <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                        {step.shortTitle[lang]}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {step.subtitle[lang]}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
           )}
 

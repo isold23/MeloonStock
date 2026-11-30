@@ -4,7 +4,13 @@ export const UI_COPY = {
   zh: {
     seoTitle: 'StockInsight AI – 10维深度股票研究与买方投研分析平台',
     seoDescription:
-      'StockInsight AI 为投资者提供A股、港股与美股10维深度基本面研报、五维雷达画像、双股横向对比与研报追问，支持PDF导出。',
+      '输入任意A股、港股或美股代码，即刻生成10维买方深度基本面研报、五维雷达画像与双股对比分析，支持研报深挖追问与专业PDF导出。',
+    archiveSeoTitle: '个人投研档案库 – 历史股票研报与自选追踪 | StockInsight AI',
+    archiveSeoDescription:
+      '管理和回看所有已生成的10维上市公司基本面研报、自选关注评级与个人投研备忘录，支持一键复盘与导出。',
+    compareSeoTitle: '双股横向对比研究 – 商业模式与估值矩阵 | StockInsight AI',
+    compareSeoDescription:
+      '从商业模式、核心护城河、财务质量与估值性价比四大维度横向对比两家上市公司，并叠加五维基本面雷达图。',
     navResearch: '深度研报',
     navArchive: '研究档案',
     navCompare: '双股对比',
@@ -40,6 +46,8 @@ export const UI_COPY = {
     marketA: 'A股',
     resumeTitle: '继续上次的研究',
     resumeViewAll: '查看全部档案',
+    frameworkTitle: '10 维买方深度投研框架',
+    frameworkSubtitle: '覆盖商业模式、护城河、财务质量、牛熊情景与长期投资论文',
     dimensionsUnit: '维度',
     addStar: '加入自选',
     starred: '已加自选',
@@ -124,9 +132,15 @@ export const UI_COPY = {
       '© 2026 StockInsight AI · stock.meloon.top · 投资有风险，入市需谨慎。AI 生成分析内容仅供参考，不构成任何具体投资建议。',
   },
   en: {
-    seoTitle: 'StockInsight AI – 10-Point Fundamental Equity Research',
+    seoTitle: 'StockInsight AI – 10-Point Equity Research & Stock Analysis',
     seoDescription:
-      'Generate 10-point equity research reports across US, HK, and China A-shares with 5-axis radar profiles, stock comparison, follow-up Q&A, and PDF export.',
+      'Analyze US, Hong Kong, and China A-share stocks with 10-point fundamental reports, 5-axis radar profiles, peer comparison, and instant PDF export.',
+    archiveSeoTitle: 'Personal Research Archive – Saved Equity Memos | StockInsight AI',
+    archiveSeoDescription:
+      'Browse and review your saved 10-point equity research reports, watchlist ratings, and investment thesis memos in StockInsight AI.',
+    compareSeoTitle: 'Side-by-Side Stock Comparison Matrix | StockInsight AI',
+    compareSeoDescription:
+      'Compare two public companies across business models, economic moats, financial quality, valuation multiples, and 5-axis radar profiles.',
     navResearch: 'Research',
     navArchive: 'Archive',
     navCompare: 'Compare',
@@ -162,6 +176,8 @@ export const UI_COPY = {
     marketA: 'A-Share',
     resumeTitle: 'Resume Recent Research',
     resumeViewAll: 'View Archive',
+    frameworkTitle: '10-Point Buy-Side Research Framework',
+    frameworkSubtitle: 'Structured fundamental coverage from unit economics to kill criteria',
     dimensionsUnit: 'chapters',
     addStar: 'Watchlist',
     starred: 'Watchlisted',

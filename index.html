@@ -6,14 +6,20 @@
     <title>StockInsight AI – 10维深度股票研究与买方投研分析平台</title>
     <meta
       name="description"
-      content="StockInsight AI 为投资者提供A股、港股与美股10维深度基本面研报、五维雷达画像、双股横向对比与研报追问，支持PDF导出。"
+      content="输入任意A股、港股或美股代码，即刻生成10维买方深度基本面研报、五维雷达画像与双股对比分析，支持研报深挖追问与专业PDF导出。"
     />
     <meta
       name="keywords"
-      content="StockInsight AI,股票分析,投资研究,基本面分析,AI股票研报,公司估值,五维雷达图,双股对比,Equity Research,Stock Analysis"
+      content="StockInsight AI,股票分析,买方投研,基本面分析,AI股票研报,公司估值,五维雷达图,双股对比,A股研报,港股研报,美股研报,Equity Research,Stock Analysis"
     />
-    <meta name="robots" content="index, follow" />
+    <meta name="author" content="StockInsight AI" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#0F766E" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1120" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://stock.meloon.top/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://stock.meloon.top/" />
+    <link rel="alternate" hreflang="en" href="https://stock.meloon.top/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://stock.meloon.top/" />
 
     <!-- Fonts: Plus Jakarta Sans + DM Sans + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,11 +29,13 @@
       rel="stylesheet"
     />
 
-    <!-- Favicon -->
+    <!-- Favicon & Icons -->
     <link
       rel="icon"
+      type="image/svg+xml"
       href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230F766E%22/><g transform=%22translate(18, 18) scale(2.667)%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><polyline points=%2222 7 13.5 15.5 8.5 10.5 2 17%22/><polyline points=%2216 7 22 7 22 13%22/></g></svg>"
     />
+    <link rel="apple-touch-icon" href="/og-cover.jpg" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -38,29 +46,62 @@
     <meta property="og:title" content="StockInsight AI – 10维深度股票研究与买方投研分析平台" />
     <meta
       property="og:description"
-      content="Generate 10-point fundamental equity research reports, 5-axis radar profiles, side-by-side stock comparisons, and watermarked PDF memos."
+      content="输入任意A股、港股或美股代码，即刻生成10维买方深度基本面研报、五维雷达画像与双股对比分析，支持研报深挖追问与专业PDF导出。"
     />
+    <meta property="og:image" content="https://stock.meloon.top/og-cover.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="StockInsight AI – 10维深度股票研究与买方投研分析平台" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://stock.meloon.top/" />
-    <meta name="twitter:title" content="StockInsight AI – 10-Point Fundamental Stock Research" />
+    <meta name="twitter:title" content="StockInsight AI – 10维深度股票研究与买方投研分析平台" />
     <meta
       name="twitter:description"
-      content="Generate 10-point equity research reports across US, HK, and A-share markets with 5-axis radar profiles, follow-up Q&A, and PDF export."
+      content="输入任意A股、港股或美股代码，即刻生成10维买方深度基本面研报、五维雷达画像与双股对比分析，支持研报深挖追问与专业PDF导出。"
     />
+    <meta name="twitter:image" content="https://stock.meloon.top/og-cover.jpg" />
+    <meta name="twitter:image:alt" content="StockInsight AI 10-Point Equity Research Preview" />
 
     <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "StockInsight AI",
+        "alternateName": ["StockInsight", "StockInsight 深度股票投研平台"],
+        "url": "https://stock.meloon.top/",
+        "inLanguage": ["zh-CN", "en"],
+        "publisher": {
+          "@type": "Organization",
+          "name": "StockInsight AI",
+          "url": "https://stock.meloon.top/"
+        }
+      }
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "StockInsight AI",
         "url": "https://stock.meloon.top/",
+        "image": "https://stock.meloon.top/og-cover.jpg",
+        "screenshot": "https://stock.meloon.top/og-cover.jpg",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "All",
+        "browserRequirements": "Requires JavaScript. Modern HTML5 browser.",
         "inLanguage": ["zh-CN", "en"],
-        "description": "AI-powered 10-point fundamental equity research workstation covering business model, revenue breakdown, industry tailwinds, moat, financials, risks, valuation, and long-term thesis.",
+        "description": "输入任意A股、港股或美股代码，即刻生成10维买方深度基本面研报、五维雷达画像与双股对比分析，支持研报深挖追问与专业PDF导出。",
+        "featureList": [
+          "10-Point Fundamental Equity Research Report",
+          "5-Axis Fundamental Radar Profile (Moat, Growth, Financial Health, Industry Tailwinds, Valuation)",
+          "Side-by-Side Dual-Stock Comparison Matrix",
+          "Interactive Analyst Follow-Up Q&A",
+          "Watermarked PDF and Markdown Report Export",
+          "A-Share, Hong Kong (HKEX), and US Equity Market Coverage"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -78,15 +119,31 @@
             "name": "StockInsight AI 包含哪 10 个股票分析维度？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "涵盖业务理解、收入分解、行业背景、竞争格局、财务质量、风险与下跌、管理层与执行、牛熊情景、估值思考与长期投资论文共 10 个核心维度。"
+              "text": "涵盖业务理解、收入分解、行业背景、竞争格局、财务质量、风险与下跌、管理层与执行、牛熊情景、估值思考与长期投资论文共 10 个核心基本面维度。"
             }
           },
           {
             "@type": "Question",
-            "name": "What markets and languages does StockInsight AI support?",
+            "name": "StockInsight AI 支持哪些股票市场与语言？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "StockInsight AI supports global equities including US, Hong Kong, and China A-share companies in both English and Simplified Chinese, with PDF and Markdown report exports."
+              "text": "支持全球主要资本市场，包括中国 A 股、香港联交所港股及美股上市公司，支持简体中文与英文双语研报生成及一键导出 PDF 和 Markdown。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does the 5-Axis Fundamental Radar and Dual-Stock Comparison do?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "StockInsight AI synthesizes completed chapters into an executive brief with scored 5-axis fundamental radar ratings (Economic Moat, Growth Momentum, Financial Health, Industry Tailwinds, Valuation Margin of Safety) and lets investors compare two companies side-by-side."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are research reports and notes saved privately?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Generated reports, watchlist stars, conviction ratings, and personal investment memos are stored locally in your browser archive for quick review and export."
             }
           }
         ]
@@ -104,6 +161,27 @@
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 antialiased selection:bg-teal-500/20">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:860px;margin:48px auto;padding:0 24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
+        <h1>StockInsight AI – 10维深度股票研究与买方投研分析平台</h1>
+        <p>
+          输入任意 A 股、港股或美股代码，即刻生成涵盖业务理解、收入分解、行业背景、竞争格局、财务质量、风险与下跌、管理层与执行、牛熊情景、估值思考与长期投资论文的 10 维深度买方研报，并支持五维基本面雷达画像、双股横向对比、研报深挖追问与带水印 PDF 导出。
+        </p>
+        <h2>10-Point Equity Research Framework</h2>
+        <ol>
+          <li>业务理解 (Business Understanding)</li>
+          <li>收入分解 (Revenue Breakdown)</li>
+          <li>行业背景 (Industry Background)</li>
+          <li>竞争格局 (Competitive Landscape)</li>
+          <li>财务质量 (Financial Quality)</li>
+          <li>风险与下跌 (Risks &amp; Downside)</li>
+          <li>管理层与执行 (Management &amp; Execution)</li>
+          <li>牛熊情景 (Bull &amp; Bear Scenarios)</li>
+          <li>估值思考 (Valuation Thoughts)</li>
+          <li>长期投资论文 (Long-term Thesis)</li>
+        </ol>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
