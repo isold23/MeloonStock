@@ -11,6 +11,32 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 60;
 const ipWindowMap = new Map<string, { count: number; resetAt: number }>();
 
+export function getSanitizedApiKey(env: any): string {
+  const raw =
+    env?.GEMINI_API_KEY ||
+    (typeof process !== 'undefined' ? process.env?.GEMINI_API_KEY : '') ||
+    '';
+  const cleaned = String(raw).replace(/[\r\n\s]+/g, '');
+  if (!cleaned || cleaned === 'MY_GEMINI_API_KEY') {
+    return '';
+  }
+  return cleaned;
+}
+
+export async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = 24_000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function getAllowedOrigins(request: Request, env: any): string[] {
   const sameOrigin = new URL(request.url).origin;
   const extra =
@@ -27,12 +53,15 @@ export function isOriginAllowed(origin: string | null, request: Request, env: an
   const allowed = getAllowedOrigins(request, env);
   if (allowed.includes(origin)) return true;
 
-  // Allow Cloudflare Pages preview subdomains if needed for the same deployment
   try {
     const parsed = new URL(origin);
     const reqUrl = new URL(request.url);
     if (parsed.hostname === reqUrl.hostname) return true;
-    if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.pages.dev') && reqUrl.hostname.endsWith('.pages.dev')) {
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.hostname.endsWith('.pages.dev') &&
+      reqUrl.hostname.endsWith('.pages.dev')
+    ) {
       return true;
     }
   } catch {
@@ -53,7 +82,11 @@ export function buildCorsHeaders(request: Request, env: any): Record<string, str
   return headers;
 }
 
-export function handleOptionsRequest(request: Request, env: any, methods = 'POST, OPTIONS'): Response {
+export function handleOptionsRequest(
+  request: Request,
+  env: any,
+  methods = 'POST, OPTIONS'
+): Response {
   const origin = request.headers.get('Origin');
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': methods,
@@ -113,22 +146,39 @@ export function verifyRequestAccess(request: Request, env: any): Response | null
   } else {
     entry.count += 1;
     if (entry.count > RATE_MAX_REQUESTS) {
-      return new Response(JSON.stringify({ error: 'Too many requests. Please try again shortly.' }), {
-        status: 429,
-        headers: corsHeaders,
-      });
+      return new Response(
+        JSON.stringify({ error: 'Too many requests. Please try again shortly.' }),
+        {
+          status: 429,
+          headers: corsHeaders,
+        }
+      );
     }
   }
 
   return null;
 }
 
-export function formatSafeUpstreamError(status: number | undefined, lang: string): string {
+export function formatSafeUpstreamError(
+  status: number | undefined,
+  lang: string,
+  timedOut = false
+): string {
   const isEn = lang === 'en';
+  if (timedOut) {
+    return isEn
+      ? 'Upstream AI model timed out. Please retry or check network connectivity.'
+      : 'AI 模型响应超时，请点击重试。';
+  }
+  if (status === 400) {
+    return isEn
+      ? 'Upstream AI rejected the request or API key format (HTTP 400). Verify your GEMINI_API_KEY is valid for Generative Language API.'
+      : 'AI 接口拒绝请求（HTTP 400），请确认 GEMINI_API_KEY 是否有效且未受限（需支持 Generative Language API，不要设置 HTTP 来源限制）。';
+  }
   if (status === 401 || status === 403) {
     return isEn
-      ? 'Upstream AI authentication failed. Please check server GEMINI_API_KEY configuration.'
-      : 'AI 服务密钥认证失败，请检查服务端 GEMINI_API_KEY 配置。';
+      ? 'Upstream AI authentication failed (HTTP 401/403). Check key permissions and remove HTTP referrer restrictions on server-side keys.'
+      : 'AI 接口鉴权失败（HTTP 401/403）：请检查 GEMINI_API_KEY 权限，并确保未在 Google Cloud 中开启网站 Referer 白名单限制。';
   }
   if (status === 429) {
     return isEn

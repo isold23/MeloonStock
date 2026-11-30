@@ -1,6 +1,8 @@
 import {
   buildCorsHeaders,
+  fetchWithTimeout,
   formatSafeUpstreamError,
+  getSanitizedApiKey,
   handleOptionsRequest,
   verifyRequestAccess,
 } from "../lib/security";
@@ -22,20 +24,23 @@ export async function onRequestPost(context: any) {
     if (!prompt || prompt.length > 6000) {
       return new Response(
         JSON.stringify({
-          error: lang === "en" ? "Prompt must be 1–6000 characters." : "分析请求内容不能为空且不得超过 6000 字符。",
+          error:
+            lang === "en"
+              ? "Prompt must be 1–6000 characters."
+              : "分析请求内容不能为空且不得超过 6000 字符。",
         }),
         { status: 400, headers: corsHeaders }
       );
     }
 
-    const apiKey = env?.GEMINI_API_KEY || (typeof process !== "undefined" ? process.env?.GEMINI_API_KEY : "");
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+    const apiKey = getSanitizedApiKey(env);
+    if (!apiKey) {
       return new Response(
         JSON.stringify({
           error:
             lang === "en"
               ? "GEMINI_API_KEY is not configured in Cloudflare Pages Environment variables."
-              : "Cloudflare Pages 环境变量中未配置 GEMINI_API_KEY。请在控制台 Settings -> Environment variables 中添加 GEMINI_API_KEY。",
+              : "Cloudflare Pages 环境变量中未配置 GEMINI_API_KEY。请在控制台 Settings -> Environment variables 中添加 GEMINI_API_KEY 并重新部署。",
         }),
         { status: 400, headers: corsHeaders }
       );
@@ -58,14 +63,17 @@ export async function onRequestPost(context: any) {
       ? `You are a senior buy-side equity research analyst with 15 years of institutional experience. Respond strictly in English in an objective, analytical tone. ${depthInstruction}`
       : `你是一位拥有 15 年买方投研经验的资深股票分析师。请严格使用简体中文，以客观、理性、直击本质的专业语气回答。${depthInstruction}`;
 
-    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(Boolean);
+    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(
+      Boolean
+    );
     let generatedText = "";
     let usedModel = "";
     let lastStatus: number | undefined;
+    let timedOut = false;
 
     for (const model of candidateModels) {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
@@ -78,7 +86,8 @@ export async function onRequestPost(context: any) {
               contents: [{ parts: [{ text: prompt }] }],
               systemInstruction: { parts: [{ text: systemText }] },
             }),
-          }
+          },
+          24_000
         );
 
         if (!res.ok) {
@@ -94,15 +103,21 @@ export async function onRequestPost(context: any) {
           break;
         }
       } catch (err: any) {
+        if (err?.name === "AbortError") {
+          timedOut = true;
+        }
         console.error(`[analyze] Request error for model ${model}:`, err?.name || "UnknownError");
       }
     }
 
     if (!generatedText) {
-      return new Response(JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang) }), {
-        status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : 502,
-        headers: corsHeaders,
-      });
+      return new Response(
+        JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang, timedOut && !lastStatus) }),
+        {
+          status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : timedOut ? 504 : 502,
+          headers: corsHeaders,
+        }
+      );
     }
 
     return new Response(JSON.stringify({ text: generatedText, model: usedModel }), {

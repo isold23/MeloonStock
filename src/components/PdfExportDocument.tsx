@@ -56,10 +56,10 @@ export const PdfExportDocument: React.FC<PdfExportPayload> = ({
             <span className="font-sans">{company.industry || t.generalIndustry}</span>
             <span aria-hidden="true">·</span>
             <span>{new Date(createdAt).toLocaleDateString(lang === 'en' ? 'en-US' : 'zh-CN')}</span>
-            {watermarkEnabled && (
+            {watermarkEnabled && watermarkText.trim() && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>{watermarkText}</span>
+                <span className="font-sans">{watermarkText.trim()}</span>
               </>
             )}
           </div>

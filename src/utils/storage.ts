@@ -109,6 +109,9 @@ export function saveLanguagePreference(lang: AppLanguage): void {
   }
 }
 
+export const DEFAULT_WATERMARK_TEXT = 'stock.meloon.top';
+const WATERMARK_TEXT_STORAGE_KEY = 'stockinsight_watermark_text_v1';
+
 export function loadWatermarkPreference(): boolean {
   try {
     const stored = localStorage.getItem(WATERMARK_STORAGE_KEY);
@@ -122,6 +125,24 @@ export function loadWatermarkPreference(): boolean {
 export function saveWatermarkPreference(enabled: boolean): void {
   try {
     localStorage.setItem(WATERMARK_STORAGE_KEY, String(enabled));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadWatermarkText(): string {
+  try {
+    const stored = localStorage.getItem(WATERMARK_TEXT_STORAGE_KEY);
+    if (stored !== null) return stored;
+  } catch {
+    // ignore
+  }
+  return DEFAULT_WATERMARK_TEXT;
+}
+
+export function saveWatermarkText(text: string): void {
+  try {
+    localStorage.setItem(WATERMARK_TEXT_STORAGE_KEY, text);
   } catch {
     // ignore
   }

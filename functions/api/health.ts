@@ -1,13 +1,13 @@
-import { buildCorsHeaders } from "../lib/security";
+import { buildCorsHeaders, getSanitizedApiKey } from "../lib/security";
 
 export async function onRequestGet(context: any) {
   const { request, env } = context;
-  const hasKey = Boolean(env?.GEMINI_API_KEY);
+  const apiKey = getSanitizedApiKey(env);
   return new Response(
     JSON.stringify({
       status: "healthy",
       platform: "cloudflare-pages",
-      hasApiKey: hasKey,
+      hasApiKey: Boolean(apiKey),
     }),
     {
       headers: buildCorsHeaders(request, env),

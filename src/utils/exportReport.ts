@@ -67,45 +67,119 @@ function findSafeCutRow(canvas: HTMLCanvasElement, targetY: number): number {
   return targetY;
 }
 
-function applyPdfVectorWatermark(
+function buildUnicodeDiagonalWatermarkPng(text: string): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1240;
+  canvas.height = 1754;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.065)';
+  ctx.font = '700 44px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const cols = [265, 675, 1085];
+  const rows = [320, 760, 1200, 1600];
+  const rad = (-26 * Math.PI) / 180;
+
+  for (const y of rows) {
+    for (const x of cols) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rad);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  return canvas.toDataURL('image/png');
+}
+
+function buildUnicodeFooterPng(text: string): { dataUrl: string; widthMm: number; heightMm: number } {
+  const canvas = document.createElement('canvas');
+  canvas.width = 760;
+  canvas.height = 44;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { dataUrl: '', widthMm: 0, heightMm: 0 };
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(100, 116, 139, 0.72)';
+  ctx.font = '500 22px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width - 4, canvas.height / 2);
+
+  return {
+    dataUrl: canvas.toDataURL('image/png'),
+    widthMm: 95,
+    heightMm: 5.5,
+  };
+}
+
+function applyPdfWatermark(
   pdf: jsPDF,
   pageWidth: number,
   pageHeight: number,
   margin: number,
-  watermarkEnabled: boolean
+  watermarkEnabled: boolean,
+  watermarkText: string
 ) {
+  const cleanText = watermarkText.trim();
   const totalPages = pdf.getNumberOfPages();
   const GStateCtor = (pdf as any).GState;
+  const isAscii = /^[\x20-\x7E]+$/.test(cleanText);
+  const unicodeDiagonalPng =
+    watermarkEnabled && cleanText && !isAscii ? buildUnicodeDiagonalWatermarkPng(cleanText) : '';
 
   for (let page = 1; page <= totalPages; page++) {
     pdf.setPage(page);
 
-    if (watermarkEnabled) {
-      if (GStateCtor) {
-        pdf.setGState(new GStateCtor({ opacity: 0.06 }));
-      }
-      pdf.setFont('courier', 'bold');
-      pdf.setFontSize(22);
-      pdf.setTextColor(15, 23, 42);
+    if (watermarkEnabled && cleanText) {
+      if (isAscii) {
+        if (GStateCtor) {
+          pdf.setGState(new GStateCtor({ opacity: 0.06 }));
+        }
+        pdf.setFont('courier', 'bold');
+        pdf.setFontSize(22);
+        pdf.setTextColor(15, 23, 42);
 
-      // Tiled diagonal vector watermark
-      const cols = [45, 115, 185];
-      const rows = [55, 130, 205, 270];
-      for (const y of rows) {
-        for (const x of cols) {
-          pdf.text(WATERMARK_TEXT, x, y, { angle: 26, align: 'center' });
+        const cols = [45, 115, 185];
+        const rows = [55, 130, 205, 270];
+        for (const y of rows) {
+          for (const x of cols) {
+            pdf.text(cleanText, x, y, { angle: 26, align: 'center' });
+          }
+        }
+
+        if (GStateCtor) {
+          pdf.setGState(new GStateCtor({ opacity: 0.65 }));
+        }
+        pdf.setFont('courier', 'normal');
+        pdf.setFontSize(8.5);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(`${cleanText}  ·  ${page} / ${totalPages}`, pageWidth - margin, pageHeight - 5.5, {
+          align: 'right',
+        });
+      } else {
+        if (unicodeDiagonalPng) {
+          pdf.addImage(unicodeDiagonalPng, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
+        }
+        const footer = buildUnicodeFooterPng(`${cleanText}  ·  ${page} / ${totalPages}`);
+        if (footer.dataUrl) {
+          pdf.addImage(
+            footer.dataUrl,
+            'PNG',
+            pageWidth - margin - footer.widthMm,
+            pageHeight - 8.5,
+            footer.widthMm,
+            footer.heightMm,
+            undefined,
+            'FAST'
+          );
         }
       }
-
-      if (GStateCtor) {
-        pdf.setGState(new GStateCtor({ opacity: 0.65 }));
-      }
-      pdf.setFont('courier', 'normal');
-      pdf.setFontSize(8.5);
-      pdf.setTextColor(100, 116, 139);
-      pdf.text(`${WATERMARK_TEXT}  ·  ${page} / ${totalPages}`, pageWidth - margin, pageHeight - 5.5, {
-        align: 'right',
-      });
     } else if (totalPages > 1) {
       if (GStateCtor) {
         pdf.setGState(new GStateCtor({ opacity: 0.6 }));
@@ -162,9 +236,9 @@ async function copyLocalStylesToIframe(iframeDoc: Document): Promise<void> {
 }
 
 export async function exportReportToPDF(
-  payload: Omit<PdfExportPayload, 'watermarkText'>
+  payload: PdfExportPayload
 ): Promise<void> {
-  const { company, lang, watermarkEnabled } = payload;
+  const { company, lang, watermarkEnabled, watermarkText } = payload;
 
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
@@ -205,7 +279,7 @@ export async function exportReportToPDF(
     reactRoot.render(
       React.createElement(PdfExportDocument, {
         ...payload,
-        watermarkText: WATERMARK_TEXT,
+        watermarkText,
       })
     );
 
@@ -347,7 +421,7 @@ export async function exportReportToPDF(
       }
     }
 
-    applyPdfVectorWatermark(pdf, pageWidth, pageHeight, margin, watermarkEnabled);
+    applyPdfWatermark(pdf, pageWidth, pageHeight, margin, watermarkEnabled, watermarkText);
 
     const safeName = (company.name || 'Company').replace(/[/\\?%*:|"<>]/g, '_');
     const safeTicker = (company.ticker || 'Ticker').replace(/[/\\?%*:|"<>]/g, '_');
@@ -369,7 +443,8 @@ export function buildMarkdownDocument(
   synthesis: ExecutiveSynthesis | null,
   notes: string,
   lang: AppLanguage,
-  watermarkEnabled: boolean
+  watermarkEnabled: boolean,
+  watermarkText: string = WATERMARK_TEXT
 ): string {
   const isEn = lang === 'en';
   const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'zh-CN');
@@ -380,8 +455,9 @@ export function buildMarkdownDocument(
     `- **${isEn ? 'Date' : '生成日期'}**: ${dateStr}`,
   ];
 
-  if (watermarkEnabled) {
-    lines.push(`- **${isEn ? 'Source' : '报告水印来源'}**: ${WATERMARK_TEXT}`);
+  const cleanWatermark = watermarkText.trim();
+  if (watermarkEnabled && cleanWatermark) {
+    lines.push(`- **${isEn ? 'Source' : '报告水印来源'}**: ${cleanWatermark}`);
   }
   lines.push(``);
 
@@ -434,9 +510,18 @@ export function downloadMarkdownFile(
   synthesis: ExecutiveSynthesis | null,
   notes: string,
   lang: AppLanguage,
-  watermarkEnabled: boolean
+  watermarkEnabled: boolean,
+  watermarkText: string = WATERMARK_TEXT
 ): void {
-  const md = buildMarkdownDocument(company, chapters, synthesis, notes, lang, watermarkEnabled);
+  const md = buildMarkdownDocument(
+    company,
+    chapters,
+    synthesis,
+    notes,
+    lang,
+    watermarkEnabled,
+    watermarkText
+  );
   const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

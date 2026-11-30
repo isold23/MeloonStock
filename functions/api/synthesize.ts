@@ -1,6 +1,8 @@
 import {
   buildCorsHeaders,
+  fetchWithTimeout,
   formatSafeUpstreamError,
+  getSanitizedApiKey,
   handleOptionsRequest,
   verifyRequestAccess,
 } from "../lib/security";
@@ -33,12 +35,17 @@ export async function onRequestPost(context: any) {
       });
     }
 
-    const apiKey = env?.GEMINI_API_KEY || (typeof process !== "undefined" ? process.env?.GEMINI_API_KEY : "");
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-      return new Response(JSON.stringify({ error: "GEMINI_API_KEY 未配置。" }), {
-        status: 400,
-        headers: corsHeaders,
-      });
+    const apiKey = getSanitizedApiKey(env);
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({
+          error:
+            lang === "en"
+              ? "GEMINI_API_KEY is not configured in Cloudflare Pages Environment variables."
+              : "Cloudflare Pages 环境变量中未配置 GEMINI_API_KEY。",
+        }),
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     const isEn = lang === "en";
@@ -57,14 +64,17 @@ ${reportsContext ? `\n已生成分析摘要参考：\n${reportsContext.slice(0, 
 
 请严格按 JSON 结构输出，所有评分（1-10分，整数）必须有明确基本面理由支撑：商业护城河、成长动能、财务健康、行业景气、估值安全边际。`;
 
-    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(Boolean);
+    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(
+      Boolean
+    );
     let parsed: any = null;
     let usedModel = "";
     let lastStatus: number | undefined;
+    let timedOut = false;
 
     for (const model of candidateModels) {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
@@ -107,11 +117,19 @@ ${reportsContext ? `\n已生成分析摘要参考：\n${reportsContext.slice(0, 
                     bearRisks: { type: "ARRAY", items: { type: "STRING" } },
                     trackingMetrics: { type: "ARRAY", items: { type: "STRING" } },
                   },
-                  required: ["oneLineThesis", "moatType", "dimensions", "bullCatalysts", "bearRisks", "trackingMetrics"],
+                  required: [
+                    "oneLineThesis",
+                    "moatType",
+                    "dimensions",
+                    "bullCatalysts",
+                    "bearRisks",
+                    "trackingMetrics",
+                  ],
                 },
               },
             }),
-          }
+          },
+          24_000
         );
 
         if (!res.ok) {
@@ -127,15 +145,21 @@ ${reportsContext ? `\n已生成分析摘要参考：\n${reportsContext.slice(0, 
           break;
         }
       } catch (err: any) {
+        if (err?.name === "AbortError") {
+          timedOut = true;
+        }
         console.error(`[synthesize] Request error for model ${model}:`, err?.name || "UnknownError");
       }
     }
 
     if (!parsed) {
-      return new Response(JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang) }), {
-        status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : 502,
-        headers: corsHeaders,
-      });
+      return new Response(
+        JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang, timedOut && !lastStatus) }),
+        {
+          status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : timedOut ? 504 : 502,
+          headers: corsHeaders,
+        }
+      );
     }
     return new Response(JSON.stringify({ synthesis: parsed, model: usedModel }), {
       headers: corsHeaders,

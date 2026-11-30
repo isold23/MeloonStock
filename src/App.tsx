@@ -164,11 +164,12 @@ export default function App() {
     saveWatermarkPreference(watermarkEnabled);
   }, [watermarkEnabled]);
 
-  // Restore last active record on initial load
+  // Restore last active record on initial load (skip empty/all-error failed stubs)
   useEffect(() => {
     if (activeRecordId) {
       const found = library.find((r) => r.id === activeRecordId);
-      if (found) {
+      const hasCompleted = found?.chapters?.some((c) => c.status === 'completed');
+      if (found && hasCompleted) {
         setCompany(found.company);
         setDepth(found.depth);
         if (found.lang) setLang(found.lang);
@@ -179,6 +180,9 @@ export default function App() {
         setNotes(found.notes);
         setFollowUps(found.followUps || []);
         setCreatedAt(found.createdAt);
+      } else if (found && !hasCompleted) {
+        setActiveRecordId(null);
+        saveActiveRecordId(null);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -400,19 +404,21 @@ export default function App() {
         })
       );
 
-      persistCurrentRecord({
-        id: recordId,
-        company: targetCompany,
-        depth: targetDepth,
-        lang: targetLang,
-        chapters: workingChapters,
-        synthesis: null,
-        conviction: baseConviction,
-        starred: baseStarred,
-        notes: baseNotes,
-        followUps: baseFollowUps,
-        createdAt: now,
-      });
+      if (workingChapters.some((c) => c.status === 'completed')) {
+        persistCurrentRecord({
+          id: recordId,
+          company: targetCompany,
+          depth: targetDepth,
+          lang: targetLang,
+          chapters: workingChapters,
+          synthesis: null,
+          conviction: baseConviction,
+          starred: baseStarred,
+          notes: baseNotes,
+          followUps: baseFollowUps,
+          createdAt: now,
+        });
+      }
 
       if (i + batchSize < ANALYSIS_STEPS.length && !controller.signal.aborted) {
         await new Promise((r) => setTimeout(r, 400));

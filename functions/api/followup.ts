@@ -1,6 +1,8 @@
 import {
   buildCorsHeaders,
+  fetchWithTimeout,
   formatSafeUpstreamError,
+  getSanitizedApiKey,
   handleOptionsRequest,
   verifyRequestAccess,
 } from "../lib/security";
@@ -31,18 +33,26 @@ export async function onRequestPost(context: any) {
     if (question.length > 1500 || String(company.name).length > 120) {
       return new Response(
         JSON.stringify({
-          error: lang === "en" ? "Question exceeds maximum allowed length." : "追问内容过长，请控制在 1500 字符以内。",
+          error:
+            lang === "en"
+              ? "Question exceeds maximum allowed length."
+              : "追问内容过长，请控制在 1500 字符以内。",
         }),
         { status: 400, headers: corsHeaders }
       );
     }
 
-    const apiKey = env?.GEMINI_API_KEY || (typeof process !== "undefined" ? process.env?.GEMINI_API_KEY : "");
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-      return new Response(JSON.stringify({ error: "GEMINI_API_KEY 未配置。" }), {
-        status: 400,
-        headers: corsHeaders,
-      });
+    const apiKey = getSanitizedApiKey(env);
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({
+          error:
+            lang === "en"
+              ? "GEMINI_API_KEY is not configured in Cloudflare Pages Environment variables."
+              : "Cloudflare Pages 环境变量中未配置 GEMINI_API_KEY。",
+        }),
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     const isEn = lang === "en";
@@ -50,7 +60,10 @@ export async function onRequestPost(context: any) {
       history.length > 0
         ? history
             .slice(-6)
-            .map((m: any) => `${m.role === "user" ? "Investor" : "Analyst"}: ${String(m.content || "").slice(0, 1000)}`)
+            .map(
+              (m: any) =>
+                `${m.role === "user" ? "Investor" : "Analyst"}: ${String(m.content || "").slice(0, 1000)}`
+            )
             .join("\n\n")
         : "";
 
@@ -66,13 +79,16 @@ ${historyText ? `\n历史对话上下文：\n${historyText}` : ""}
 
 投资者最新追问：${question}`;
 
-    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(Boolean);
+    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(
+      Boolean
+    );
     let generatedText = "";
     let lastStatus: number | undefined;
+    let timedOut = false;
 
     for (const model of candidateModels) {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
@@ -93,7 +109,8 @@ ${historyText ? `\n历史对话上下文：\n${historyText}` : ""}
                 ],
               },
             }),
-          }
+          },
+          24_000
         );
 
         if (!res.ok) {
@@ -108,15 +125,21 @@ ${historyText ? `\n历史对话上下文：\n${historyText}` : ""}
           break;
         }
       } catch (err: any) {
+        if (err?.name === "AbortError") {
+          timedOut = true;
+        }
         console.error(`[followup] Request error for model ${model}:`, err?.name || "UnknownError");
       }
     }
 
     if (!generatedText) {
-      return new Response(JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang) }), {
-        status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : 502,
-        headers: corsHeaders,
-      });
+      return new Response(
+        JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang, timedOut && !lastStatus) }),
+        {
+          status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : timedOut ? 504 : 502,
+          headers: corsHeaders,
+        }
+      );
     }
     return new Response(JSON.stringify({ text: generatedText }), {
       headers: corsHeaders,

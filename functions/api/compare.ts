@@ -1,6 +1,8 @@
 import {
   buildCorsHeaders,
+  fetchWithTimeout,
   formatSafeUpstreamError,
+  getSanitizedApiKey,
   handleOptionsRequest,
   verifyRequestAccess,
 } from "../lib/security";
@@ -38,12 +40,17 @@ export async function onRequestPost(context: any) {
       });
     }
 
-    const apiKey = env?.GEMINI_API_KEY || (typeof process !== "undefined" ? process.env?.GEMINI_API_KEY : "");
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-      return new Response(JSON.stringify({ error: "GEMINI_API_KEY 未配置。" }), {
-        status: 400,
-        headers: corsHeaders,
-      });
+    const apiKey = getSanitizedApiKey(env);
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({
+          error:
+            lang === "en"
+              ? "GEMINI_API_KEY is not configured in Cloudflare Pages Environment variables."
+              : "Cloudflare Pages 环境变量中未配置 GEMINI_API_KEY。",
+        }),
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     const isEn = lang === "en";
@@ -63,13 +70,16 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
 3. **谁在什么市场环境下更占优？**
 4. **最终配置建议与关键观察指标**`;
 
-    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(Boolean);
+    const candidateModels = [env?.GEMINI_MODEL, "gemini-4-hydrogen", "gemini-3.1-flash-lite"].filter(
+      Boolean
+    );
     let generatedText = "";
     let lastStatus: number | undefined;
+    let timedOut = false;
 
     for (const model of candidateModels) {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
@@ -90,7 +100,8 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
                 ],
               },
             }),
-          }
+          },
+          24_000
         );
 
         if (!res.ok) {
@@ -105,15 +116,21 @@ Structure with Markdown table: Executive Difference Summary, Comparison Matrix, 
           break;
         }
       } catch (err: any) {
+        if (err?.name === "AbortError") {
+          timedOut = true;
+        }
         console.error(`[compare] Request error for model ${model}:`, err?.name || "UnknownError");
       }
     }
 
     if (!generatedText) {
-      return new Response(JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang) }), {
-        status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : 502,
-        headers: corsHeaders,
-      });
+      return new Response(
+        JSON.stringify({ error: formatSafeUpstreamError(lastStatus, lang, timedOut && !lastStatus) }),
+        {
+          status: lastStatus && lastStatus >= 400 && lastStatus < 500 ? lastStatus : timedOut ? 504 : 502,
+          headers: corsHeaders,
+        }
+      );
     }
     return new Response(JSON.stringify({ text: generatedText }), {
       headers: corsHeaders,

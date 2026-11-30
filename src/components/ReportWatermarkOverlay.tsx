@@ -1,12 +1,20 @@
 import React from 'react';
-import { WATERMARK_TEXT } from '../utils/exportReport';
 
 interface ReportWatermarkOverlayProps {
   enabled: boolean;
+  text: string;
 }
 
-export const ReportWatermarkOverlay: React.FC<ReportWatermarkOverlayProps> = ({ enabled }) => {
-  if (!enabled) return null;
+export const ReportWatermarkOverlay: React.FC<ReportWatermarkOverlayProps> = ({
+  enabled,
+  text,
+}) => {
+  const cleanText = text.trim();
+  if (!enabled || !cleanText) return null;
+
+  const isAscii = /^[\x20-\x7E]+$/.test(cleanText);
+  const tileWidth = Math.max(280, cleanText.length * (isAscii ? 14 : 22) + 90);
+  const tileHeight = 190;
 
   return (
     <div
@@ -18,18 +26,20 @@ export const ReportWatermarkOverlay: React.FC<ReportWatermarkOverlayProps> = ({ 
         <defs>
           <pattern
             id="stockinsight-report-watermark"
-            width="280"
-            height="190"
+            width={tileWidth}
+            height={tileHeight}
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(-24)"
           >
             <text
-              x="20"
+              x="24"
               y="95"
               fill="currentColor"
-              className="text-slate-900/[0.045] dark:text-slate-100/[0.05] font-mono text-[15px] font-semibold tracking-wider"
+              className={`text-slate-900/[0.045] dark:text-slate-100/[0.05] text-[15px] font-semibold ${
+                isAscii ? 'font-mono tracking-wider' : 'font-sans tracking-normal'
+              }`}
             >
-              {WATERMARK_TEXT}
+              {cleanText}
             </text>
           </pattern>
         </defs>
