@@ -75,7 +75,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
       <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
         <div className="lg:col-span-5 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
+            <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
               {t.slotALabel}
             </span>
             {records.length > 0 && (
@@ -99,14 +99,14 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
               placeholder={t.companyNameLabel}
               value={companyA.name}
               onChange={(e) => setCompanyA((prev) => ({ ...prev, name: e.target.value }))}
-              className="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-600"
+              className="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
             />
             <input
               type="text"
               placeholder={t.tickerLabel}
               value={companyA.ticker}
               onChange={(e) => setCompanyA((prev) => ({ ...prev, ticker: e.target.value }))}
-              className="px-3 py-2 text-sm font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-600"
+              className="px-3 py-2 text-sm font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
             />
           </div>
           <input
@@ -114,7 +114,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
             placeholder={t.industryLabel}
             value={companyA.industry}
             onChange={(e) => setCompanyA((prev) => ({ ...prev, industry: e.target.value }))}
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-600"
+            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
           />
         </div>
 
@@ -125,7 +125,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
               setCompanyA(companyB);
               setCompanyB(temp);
             }}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 transition-colors"
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
             aria-label="Swap"
           >
             <ArrowLeftRight className="w-4 h-4" />
@@ -158,14 +158,14 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
               placeholder={t.companyNameLabel}
               value={companyB.name}
               onChange={(e) => setCompanyB((prev) => ({ ...prev, name: e.target.value }))}
-              className="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-600"
+              className="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
             />
             <input
               type="text"
               placeholder={t.tickerLabel}
               value={companyB.ticker}
               onChange={(e) => setCompanyB((prev) => ({ ...prev, ticker: e.target.value }))}
-              className="px-3 py-2 text-sm font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-600"
+              className="px-3 py-2 text-sm font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
             />
           </div>
           <input
@@ -173,7 +173,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
             placeholder={t.industryLabel}
             value={companyB.industry}
             onChange={(e) => setCompanyB((prev) => ({ ...prev, industry: e.target.value }))}
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-600"
+            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
           />
         </div>
       </div>
@@ -182,7 +182,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
         <button
           onClick={handleCompare}
           disabled={isComparing || !companyA.name.trim() || !companyB.name.trim()}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
         >
           {isComparing && <Loader2 className="w-4 h-4 animate-spin" />}
           {isComparing ? t.comparingBtn : t.runCompareBtn}
@@ -214,7 +214,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ records, lang }) => {
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
                     <th className="py-2 text-left font-medium">{t.radarAxisCol}</th>
-                    <th className="py-2 text-right font-medium text-teal-700 dark:text-teal-400">
+                    <th className="py-2 text-right font-medium text-blue-700 dark:text-blue-400">
                       {matchA.company.name}
                     </th>
                     <th className="py-2 text-right font-medium text-amber-600 dark:text-amber-400">

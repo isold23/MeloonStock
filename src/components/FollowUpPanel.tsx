@@ -85,7 +85,7 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({
             key={q}
             onClick={() => submitQuestion(q)}
             disabled={isSending}
-            className="text-left text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-teal-600/50 hover:text-teal-700 dark:hover:text-teal-300 transition-colors disabled:opacity-50"
+            className="text-left text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-blue-600/50 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-50"
           >
             {q}
           </button>
@@ -117,7 +117,7 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({
                   {msg.role === 'assistant' && (
                     <button
                       onClick={() => handleBookmark(msg)}
-                      className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 hover:underline font-medium"
+                      className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-400 hover:underline font-medium"
                     >
                       {savedIds[msg.id] ? (
                         <>
@@ -160,12 +160,12 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={t.followupPlaceholder}
-          className="flex-1 px-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+          className="flex-1 px-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
         />
         <button
           type="submit"
           disabled={isSending || !input.trim()}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
         >
           {isSending ? (
             <>

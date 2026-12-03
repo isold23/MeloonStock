@@ -10,6 +10,7 @@ import { ANALYSIS_STEPS, CONVICTION_LABELS } from '../constants/analysisSteps';
 import { UI_COPY } from '../constants/i18n';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RadarProfileChart } from './RadarProfileChart';
+import { BrandLogo } from './BrandLogo';
 
 export interface PdfExportPayload {
   company: CompanyInfo;
@@ -46,7 +47,10 @@ export const PdfExportDocument: React.FC<PdfExportPayload> = ({
         className="bg-white border border-slate-200 rounded-2xl p-8 flex items-end justify-between gap-4"
       >
         <div className="space-y-1.5 min-w-0 flex-1">
-          <div className="text-xs font-medium text-teal-700">{t.reportBrandTag}</div>
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-blue-700">
+            <BrandLogo size="sm" showText={false} />
+            <span>{t.reportBrandTag}</span>
+          </div>
           <h1 className="text-3xl font-extrabold leading-tight tracking-normal text-slate-900">
             {company.name}
           </h1>
@@ -132,7 +136,7 @@ export const PdfExportDocument: React.FC<PdfExportPayload> = ({
                 <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
                   {synthesis.trackingMetrics.map((m, idx) => (
                     <div key={idx} className="flex items-start gap-2">
-                      <span className="font-mono text-teal-700">{idx + 1}.</span>
+                      <span className="font-mono text-blue-700">{idx + 1}.</span>
                       <span>{m}</span>
                     </div>
                   ))}

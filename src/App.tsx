@@ -65,6 +65,7 @@ import { ResearchArchiveView } from './components/ResearchArchiveView';
 import { CompareView } from './components/CompareView';
 import { FollowUpPanel } from './components/FollowUpPanel';
 import { ReportWatermarkOverlay } from './components/ReportWatermarkOverlay';
+import { BrandLogo } from './components/BrandLogo';
 
 function createEmptyChapters(): ReportChapterState[] {
   return ANALYSIS_STEPS.map((s) => ({
@@ -645,12 +646,13 @@ export default function App() {
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-40 h-16 bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6">
         <div className="max-w-[1440px] mx-auto h-full flex items-center justify-between gap-8">
-          {/* Zone 1: Single-element Brand Wordmark */}
+          {/* Zone 1: Brand Emblem + Wordmark */}
           <button
             onClick={() => setView('research')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 hover:opacity-80 transition-opacity"
+            className="whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity flex items-center"
+            aria-label="StockInsight AI Home"
           >
-            StockInsight
+            <BrandLogo size="md" />
           </button>
 
           {/* Zone 2: Clean single-line text nav links */}
@@ -659,7 +661,7 @@ export default function App() {
               onClick={() => setView('research')}
               className={`py-5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 view === 'research'
-                  ? 'border-teal-700 dark:border-teal-400 text-slate-900 dark:text-slate-50 font-semibold'
+                  ? 'border-blue-700 dark:border-blue-400 text-slate-900 dark:text-slate-50 font-semibold'
                   : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -669,7 +671,7 @@ export default function App() {
               onClick={() => setView('archive')}
               className={`py-5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 view === 'archive'
-                  ? 'border-teal-700 dark:border-teal-400 text-slate-900 dark:text-slate-50 font-semibold'
+                  ? 'border-blue-700 dark:border-blue-400 text-slate-900 dark:text-slate-50 font-semibold'
                   : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -679,7 +681,7 @@ export default function App() {
               onClick={() => setView('compare')}
               className={`py-5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 view === 'compare'
-                  ? 'border-teal-700 dark:border-teal-400 text-slate-900 dark:text-slate-50 font-semibold'
+                  ? 'border-blue-700 dark:border-blue-400 text-slate-900 dark:text-slate-50 font-semibold'
                   : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -691,7 +693,7 @@ export default function App() {
           <div className="flex items-center shrink-0">
             <button
               onClick={resetToNewResearch}
-              className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {t.newAnalysis}
             </button>
@@ -756,7 +758,7 @@ export default function App() {
                           disabled={status === 'idle' && !hasStartedReport}
                           className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
                             isFocused
-                              ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 font-medium'
+                              ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 font-medium'
                               : status === 'idle' && !hasStartedReport
                               ? 'text-slate-400 dark:text-slate-600 cursor-default'
                               : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -770,10 +772,10 @@ export default function App() {
                           </div>
                           <span className="shrink-0">
                             {status === 'loading' && (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600 dark:text-teal-400" />
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
                             )}
                             {status === 'completed' && (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                             )}
                             {status === 'error' && (
                               <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
@@ -794,7 +796,7 @@ export default function App() {
                       </h2>
                       <button
                         onClick={() => setView('archive')}
-                        className="text-xs text-teal-700 dark:text-teal-400 hover:underline"
+                        className="text-xs text-blue-700 dark:text-blue-400 hover:underline"
                       >
                         {t.viewAll} ({library.length})
                       </button>
@@ -985,7 +987,7 @@ export default function App() {
                         placeholder={t.companyNamePlaceholder}
                         value={company.name}
                         onChange={(e) => setCompany((prev) => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+                        className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                       />
                     </div>
                     <div>
@@ -998,7 +1000,7 @@ export default function App() {
                         placeholder={t.tickerPlaceholder}
                         value={company.ticker}
                         onChange={(e) => setCompany((prev) => ({ ...prev, ticker: e.target.value }))}
-                        className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+                        className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                       />
                     </div>
                     <div>
@@ -1012,7 +1014,7 @@ export default function App() {
                         onChange={(e) =>
                           setCompany((prev) => ({ ...prev, industry: e.target.value }))
                         }
-                        className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+                        className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                       />
                     </div>
                   </div>
@@ -1049,7 +1051,7 @@ export default function App() {
                     <button
                       type="submit"
                       disabled={!company.name.trim() || !company.ticker.trim()}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-teal-700 hover:bg-teal-800 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
                     >
                       <Search className="w-4 h-4" />
                       {t.startAnalysisBtn}
@@ -1077,7 +1079,7 @@ export default function App() {
                         value={presetQuery}
                         onChange={(e) => setPresetQuery(e.target.value)}
                         placeholder={t.presetFilterPlaceholder}
-                        className="w-44 sm:w-48 pl-8 pr-6 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-teal-600"
+                        className="w-44 sm:w-48 pl-8 pr-6 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-blue-600"
                       />
                       {presetQuery && (
                         <button
@@ -1146,15 +1148,15 @@ export default function App() {
                                   lang
                                 )
                               }
-                              className="group text-left bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-teal-600/60 dark:hover:border-teal-500/60 rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-2"
+                              className="group text-left bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-blue-600/60 dark:hover:border-blue-500/60 rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-2"
                             >
                               <div>
                                 <div className="flex items-baseline justify-between gap-2 mb-1">
                                   <div className="flex items-baseline gap-1.5 min-w-0">
-                                    <span className="font-mono text-[11px] tabular-nums text-teal-700 dark:text-teal-400 shrink-0">
+                                    <span className="font-mono text-[11px] tabular-nums text-blue-700 dark:text-blue-400 shrink-0">
                                       #{String(preset.rank).padStart(2, '0')}
                                     </span>
-                                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors truncate">
+                                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors truncate">
                                       {preset.name[lang]}
                                     </span>
                                   </div>
@@ -1187,7 +1189,7 @@ export default function App() {
                     </h2>
                     <button
                       onClick={() => setView('archive')}
-                      className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                      className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
                     >
                       {t.resumeViewAll} ({library.length})
                     </button>
@@ -1245,7 +1247,7 @@ export default function App() {
                       key={step.id}
                       className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-3"
                     >
-                      <div className="font-mono text-[11px] tabular-nums text-teal-700 dark:text-teal-400 mb-0.5">
+                      <div className="font-mono text-[11px] tabular-nums text-blue-700 dark:text-blue-400 mb-0.5">
                         {String(step.id).padStart(2, '0')}
                       </div>
                       <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug">
@@ -1283,7 +1285,7 @@ export default function App() {
                     value={conviction}
                     onChange={(e) => handleConvictionChange(e.target.value as ConvictionLevel)}
                     aria-label="Conviction Rating"
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-600"
                   >
                     {(Object.keys(CONVICTION_LABELS) as ConvictionLevel[]).map((key) => (
                       <option key={key} value={key}>
@@ -1297,7 +1299,7 @@ export default function App() {
                     onClick={() => setWatermarkEnabled((prev) => !prev)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       watermarkEnabled
-                        ? 'border-teal-600/40 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300'
+                        ? 'border-blue-600/40 bg-blue-50/70 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
                         : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'
                     }`}
                     title={WATERMARK_TEXT}
@@ -1348,7 +1350,7 @@ export default function App() {
                             onClick={handleExportPDF}
                             disabled={isExporting}
                             aria-busy={isExporting}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
                           >
                             {isExporting ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1375,7 +1377,7 @@ export default function App() {
                 <div className="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-700 dark:text-slate-200 flex items-center gap-2">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600 dark:text-teal-400" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
                       {t.generatingProgress}
                     </span>
                     <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
@@ -1384,7 +1386,7 @@ export default function App() {
                   </div>
                   <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-teal-600 dark:bg-teal-400 transition-all duration-300"
+                      className="h-full bg-blue-600 dark:bg-blue-400 transition-all duration-300"
                       style={{ width: `${Math.max(6, (completedCount / 10) * 100)}%` }}
                     />
                   </div>
@@ -1401,8 +1403,9 @@ export default function App() {
                   className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <div className="text-xs font-medium text-teal-700 dark:text-teal-400">
-                      {t.reportBrandTag}
+                    <div className="inline-flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-400">
+                      <BrandLogo size="sm" showText={false} />
+                      <span>{t.reportBrandTag}</span>
                     </div>
                     <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight tracking-normal text-slate-900 dark:text-slate-50">
                       {company.name}
@@ -1470,7 +1473,7 @@ export default function App() {
 
                     {isSynthesizing ? (
                       <div className="py-10 flex items-center justify-center gap-2.5 text-sm text-slate-500 dark:text-slate-400">
-                        <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                         {t.synthesizingText}
                       </div>
                     ) : synthesisError ? (
@@ -1519,7 +1522,7 @@ export default function App() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400">
                               {synthesis.trackingMetrics.map((m, idx) => (
                                 <div key={idx} className="flex items-start gap-2">
-                                  <span className="font-mono text-teal-700 dark:text-teal-400">
+                                  <span className="font-mono text-blue-700 dark:text-blue-400">
                                     {idx + 1}.
                                   </span>
                                   <span>{m}</span>
@@ -1561,7 +1564,7 @@ export default function App() {
                     value={notes}
                     onChange={(e) => handleNotesChange(e.target.value)}
                     placeholder={t.memoPlaceholder}
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 leading-relaxed"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 leading-relaxed"
                   />
                 </section>
 
@@ -1592,7 +1595,7 @@ export default function App() {
                                   const el = document.getElementById('followup-section');
                                   el?.scrollIntoView({ behavior: 'smooth' });
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
                               >
                                 <MessageSquarePlus className="w-3.5 h-3.5" />
                                 {t.followupAction}
@@ -1601,7 +1604,7 @@ export default function App() {
                             {!isAnalyzing && (
                               <button
                                 onClick={() => retrySingleChapter(ch.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" />
                                 {ch.status === 'idle' ? t.generateDimension : t.rewriteDimension}
@@ -1612,7 +1615,7 @@ export default function App() {
 
                         {ch.status === 'loading' ? (
                           <div className="py-10 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
-                            <Loader2 className="w-6 h-6 animate-spin text-teal-600 dark:text-teal-400" />
+                            <Loader2 className="w-6 h-6 animate-spin text-blue-600 dark:text-blue-400" />
                             <p className="text-sm">
                               {t.analyzingDimension} ({def.shortTitle[lang]})
                             </p>
@@ -1664,7 +1667,10 @@ export default function App() {
 
       {/* Quiet Institutional Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 px-6 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-        <p>{t.footerText}</p>
+        <div className="max-w-[1440px] mx-auto flex flex-col items-center gap-2.5">
+          <BrandLogo size="sm" className="opacity-90" />
+          <p>{t.footerText}</p>
+        </div>
       </footer>
     </div>
   );

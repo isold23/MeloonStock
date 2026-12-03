@@ -61,7 +61,7 @@ export const ResearchArchiveView: React.FC<ResearchArchiveViewProps> = ({
         </div>
         <button
           onClick={onStartNew}
-          className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+          className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
         >
           {t.archiveNewBtn}
         </button>
@@ -91,7 +91,7 @@ export const ResearchArchiveView: React.FC<ResearchArchiveViewProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.archiveSearchPlaceholder}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           />
         </div>
       </div>
@@ -110,7 +110,7 @@ export const ResearchArchiveView: React.FC<ResearchArchiveViewProps> = ({
           {records.length === 0 && (
             <button
               onClick={onStartNew}
-              className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-sm font-medium transition-colors"
+              className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-medium transition-colors"
             >
               {t.archiveStartFirst}
             </button>
@@ -162,7 +162,7 @@ export const ResearchArchiveView: React.FC<ResearchArchiveViewProps> = ({
                             />
                           </button>
                           <button onClick={() => onOpenRecord(rec)} className="text-left group">
-                            <div className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                               {rec.company.name}
                             </div>
                             <div className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -187,7 +187,7 @@ export const ResearchArchiveView: React.FC<ResearchArchiveViewProps> = ({
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => onOpenRecord(rec)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 rounded-md transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-md transition-colors whitespace-nowrap"
                           >
                             {t.openBtn}
                             <ArrowUpRight className="w-3.5 h-3.5" />

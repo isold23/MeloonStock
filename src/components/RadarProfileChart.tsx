@@ -106,9 +106,9 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
 
           <polygon
             points={buildPolygonPoints(dimensions)}
-            fill="rgba(13, 148, 136, 0.15)"
-            stroke="#0d9488"
-            className="fill-teal-600/15 stroke-teal-600 dark:fill-teal-400/20 dark:stroke-teal-400"
+            fill="rgba(37, 99, 235, 0.16)"
+            stroke="#2563eb"
+            className="fill-blue-600/15 stroke-blue-600 dark:fill-blue-400/20 dark:stroke-blue-400"
             strokeWidth={2}
           />
 
@@ -129,12 +129,12 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
                   cx={vertex.x}
                   cy={vertex.y}
                   r={isSelected ? 5.5 : 4}
-                  fill={isSelected ? '#0d9488' : 'rgba(13, 148, 136, 0.8)'}
+                  fill={isSelected ? '#2563eb' : 'rgba(37, 99, 235, 0.85)'}
                   stroke="#ffffff"
                   className={
                     isSelected
-                      ? 'fill-teal-600 dark:fill-teal-400 stroke-white dark:stroke-slate-900'
-                      : 'fill-teal-600/80 dark:fill-teal-400/80 stroke-white dark:stroke-slate-900'
+                      ? 'fill-blue-600 dark:fill-blue-400 stroke-white dark:stroke-slate-900'
+                      : 'fill-blue-600/80 dark:fill-blue-400/80 stroke-white dark:stroke-slate-900'
                   }
                   strokeWidth={1.5}
                 />
@@ -145,10 +145,10 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
                   dominantBaseline="central"
                   fontSize="10"
                   fontWeight={isSelected ? '600' : '500'}
-                  fill={isSelected ? '#0f766e' : '#475569'}
+                  fill={isSelected ? '#1d4ed8' : '#475569'}
                   className={`text-[10px] font-medium transition-colors ${
                     isSelected
-                      ? 'fill-teal-700 dark:fill-teal-300 font-semibold'
+                      ? 'fill-blue-700 dark:fill-blue-300 font-semibold'
                       : 'fill-slate-600 dark:fill-slate-400'
                   }`}
                 >
@@ -163,7 +163,7 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
       {compareDimensions && primaryLabel && compareLabel && (
         <div className="flex items-center justify-center gap-5 text-xs text-slate-600 dark:text-slate-400">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-teal-600 dark:bg-teal-400 inline-block" />
+            <span className="w-3 h-0.5 bg-blue-600 dark:bg-blue-400 inline-block" />
             {primaryLabel}
           </span>
           <span className="flex items-center gap-1.5">
@@ -179,7 +179,7 @@ export const RadarProfileChart: React.FC<RadarProfileChartProps> = ({
             <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
               {activeAxis.label}
             </span>
-            <span className="font-mono text-xs font-semibold tabular-nums text-teal-700 dark:text-teal-400">
+            <span className="font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">
               {activeAxis.score} / 10
             </span>
           </div>
