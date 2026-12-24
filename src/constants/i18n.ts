@@ -135,6 +135,7 @@ export const UI_COPY = {
     radarTitle: '五维基本面雷达图',
     footerText:
       '© 2026 StockInsight AI · stock.meloon.top · 投资有风险，入市需谨慎。AI 生成分析内容仅供参考，不构成任何具体投资建议。',
+    feedbackEmailLabel: '用户反馈邮箱：',
   },
   en: {
     seoTitle: 'StockInsight AI – 10-Point Equity Research & Stock Analysis',
@@ -271,6 +272,7 @@ export const UI_COPY = {
     radarTitle: '5-Axis Fundamental Radar',
     footerText:
       '© 2026 StockInsight AI · stock.meloon.top · For informational research purposes only. Not financial or investment advice.',
+    feedbackEmailLabel: 'Feedback: ',
   },
 } as const satisfies Record<AppLanguage, Record<string, string>>;
 

@@ -1670,6 +1670,15 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto flex flex-col items-center gap-2.5">
           <BrandLogo size="sm" className="opacity-90" />
           <p>{t.footerText}</p>
+          <p>
+            <span>{t.feedbackEmailLabel}</span>
+            <a
+              href="mailto:isold.wang@gmail.com"
+              className="text-blue-700 dark:text-blue-400 hover:underline font-medium"
+            >
+              isold.wang@gmail.com
+            </a>
+          </p>
         </div>
       </footer>
     </div>
